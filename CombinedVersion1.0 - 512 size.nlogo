@@ -39,7 +39,7 @@ globals [
   egypt-attacking?     ;; true while Egypt is ordered to attack the bridgehead (see egypt-plan)
 
   ;; Two-layer learning (see TWO-LAYER LEARNING near the end of the code)
-  egypt-order          ;; 0 hold, 1 counterattack, 2 attack the bridgehead, 3 no commander
+  egypt-order          ;; 0 hold, 1 counterattack, 2 attack the bridgehead, 3 block the roads, 4 no commander
   commander-q          ;; 54 situations x 3 orders
   group-q              ;; 24 situations x 4 actions
   commander-state commander-ground
@@ -52,6 +52,8 @@ globals [
   israel-road-ticks
   squad-side
   israeli-farm-ground  ;; looked up once per tick, because ground changes hands after all units move
+  tirtur-line          ;; the patches on each road
+  akavish-line
   open-to-israel
   open-to-egypt
   israeli-mine-losses  ;; Israeli tanks lost to mines so far
@@ -89,6 +91,7 @@ turtles-own [
   squad           ;; Egyptian group of about 25 that decides together
   post            ;; where an Egyptian unit started, for the hold order
   post-ground     ;; farm patches within 15 of its post
+  dug-in?         ;; started in the farm's irrigation ditches
 ]
 
 ;------------------------------------------------
@@ -241,6 +244,7 @@ end
 ;; - "hold": never attacks the bridgehead, only retakes ground lost within 15 patches
 ;; - "attack at tick 35": attacks after a fixed time, whatever Israel does
 ;; - "attack when threatened": attacks while Israel holds 25 or more bridgehead patches
+;; - "block the roads": every group goes to one of the two roads and stays on it
 ;; - "commander": a learning commander gives a new order every 10 ticks
 ;; - "random commander": gives a random order every 10 ticks, for comparison
 ;; - "no commander": no orders, so groups are on their own
@@ -252,7 +256,8 @@ to update-egypt-plan
   if egypt-plan = "attack when threatened" [
     set egypt-order ifelse-value ((count bridgehead-zone with [captured-by = "israeli"]) >= 25) [ 2 ] [ 1 ]
   ]
-  if egypt-plan = "no commander" [ set egypt-order 3 ]
+  if egypt-plan = "block the roads" [ set egypt-order 3 ]
+  if egypt-plan = "no commander" [ set egypt-order 4 ]
   if (egypt-plan = "commander" or egypt-plan = "random commander") and ticks mod 10 = 0 [ commander-decides ]
   set egypt-attacking? (egypt-order = 2)
 end
@@ -583,6 +588,7 @@ to setup-historical-forces
   historical-group "israeli" "infantry" 100 250 250 15
   historical-group "egyptian" "tank" 39 215 292 15
   historical-group "egyptian" "infantry" 150 215 292 15
+  ask turtles with [ team = "egyptian" ] [ set dug-in? true ]
   historical-group "egyptian" "tank" 66 205 365 15
   historical-group "egyptian" "tank" 31 195 365 15
   historical-group "egyptian" "infantry" 150 215 375 15
@@ -1656,6 +1662,8 @@ to-report hit-chance [shooter]
   if [team] of shooter = "egyptian" and [fortified?] of ([patch-here] of shooter) [
     set chance min (list 1 (chance * 2))
   ]
+  ;; Troops still in the ditches they started in are harder to hit
+  if dug-in? = true and distance post <= 2 [ set chance chance * (1 - ditch-cover / 100) ]
   report chance
 end
 
@@ -1744,6 +1752,8 @@ to setup-roads
     set tirtur-distance distance-to-route tirtur
     set akavish-distance distance-to-route akavish
   ]
+  set tirtur-line patches with [ tirtur-distance <= 1 ]
+  set akavish-line patches with [ akavish-distance <= 1 ]
 end
 
 to-report distance-to-route [route]  ;; patch reporter: distance to the nearest stretch of the route
@@ -1781,8 +1791,8 @@ end
 ;   rewarded for carrying out the order and for kills, and penalised for losses.
 ;------------------------------------------------
 to forget-learning
-  set commander-q n-values 54 [ [0 0 0] ]
-  set group-q n-values 24 [ [0 0 0 0] ]
+  set commander-q n-values 54 [ [0 0 0 0] ]
+  set group-q n-values 30 [ [0 0 0 0] ]
   set israel-commander-q n-values 54 [ [0 0 0] ]
   set israel-group-q n-values 24 [ [0 0 0 0] ]
 end
@@ -1849,7 +1859,7 @@ to commander-decides
   set commander-ground israeli-farm-count
   set commander-road-ticks road-open-ticks
   set egypt-order ifelse-value (egypt-plan = "random commander" or (learn-commander? and side-learning? "egyptian" and random-float 1 < exploration))
-    [ random 3 ]
+    [ random 4 ]
     [ best-index item s commander-q ]
 end
 
@@ -1941,8 +1951,18 @@ end
 
 ;; How well the squad carried out its order since its last decision, from -1 to 1
 ;;   hold: stayed within 10 patches; attack: got up to 10 patches closer to the bridgehead, or is in it
+;;   block the roads (Egypt): within 10 patches of the squad's road, or got closer to it
 ;;   clear the roads (Israel): got closer to the nearest road blocker, or none are left
 ;;   counterattack or no commander: won back lost ground around where it was
+;; Under a block order, even squads take Tirtur and odd squads take Akavish
+to-report squad-road [g]
+  report ifelse-value (g mod 2 = 0) [ tirtur-line ] [ akavish-line ]
+end
+
+to-report squad-road-distance [g]  ;; patch reporter
+  report ifelse-value (g mod 2 = 0) [ tirtur-distance ] [ akavish-distance ]
+end
+
 to-report order-progress [g survivors]
   if survivors = 0 [ report 0 ]
   let given floor ((item g squad-state) / 6)
@@ -1958,6 +1978,11 @@ to-report order-progress [g survivors]
     let before min [distancexy oldx oldy] of blockers
     let now min [distancexy cx cy] of blockers
     report ifelse-value (now < 3) [ 1 ] [ max (list -1 min (list 1 ((before - now) / 10))) ]
+  ]
+  if side = "egyptian" and given = 3 [
+    let before min [distancexy oldx oldy] of squad-road g
+    let now min [distancexy cx cy] of squad-road g
+    report ifelse-value (now <= 10) [ 1 ] [ max (list -1 min (list 1 ((before - now) / 10))) ]
   ]
   if given = 0 [
     report ifelse-value (sqrt ((cx - oldx) ^ 2 + (cy - oldy) ^ 2) <= 10) [ 1 ] [ 0 ]
@@ -1986,11 +2011,16 @@ end
 ;; One squad member moves up to speed patches, then shoots at everyone in range
 to squad-member-act [speed shooting-range]
   let a item squad squad-action
-  if a = -1 [ set a item egypt-order [5 2 4 0] ]
+  if a = -1 [ set a item egypt-order [5 2 4 6 0] ]
   let target nobody
   if a = 5 [  ;; hold: retake ground lost within 15 patches of the post, otherwise return to it
-    set target min-one-of post-ground with [ captured-by = "israeli" ] [ distance myself ]
+    if dug-in? != true [ set target min-one-of post-ground with [ captured-by = "israeli" ] [ distance myself ] ]
     if target = nobody [ set target post ]
+  ]
+  if a = 6 [  ;; block: go to the squad's road, but dug-in troops already next to a road keep their ditch
+    ifelse dug-in? = true and [ min list tirtur-distance akavish-distance ] of post <= 10
+      [ set target post ]
+      [ if [ squad-road-distance [squad] of myself ] of patch-here > 3 [ set target min-one-of squad-road squad [ distance myself ] ] ]
   ]
   if a = 1 [
     set target min-one-of turtles with [ team = "israeli" ] [ distance myself ]
@@ -2080,6 +2110,11 @@ to load-learning [file]
   ;; Tables saved before the road goal have 27 situations
   if length commander-q = 27 [ set commander-q sentence commander-q n-values 27 [ [0 0 0] ] ]
   set group-q file-read
+  ;; Tables saved before the block order: never pick it, and move the no-commander rows down
+  if length first commander-q = 3 [
+    set commander-q map [ row -> lput (min row - 1) row ] commander-q
+    set group-q (sentence sublist group-q 0 18 n-values 6 [ [0 0 0 0] ] sublist group-q 18 24)
+  ]
   ;; Older files hold only Egypt's tables
   ifelse file-at-end? [
     set israel-commander-q n-values 54 [ [0 0 0] ]
@@ -2406,7 +2441,7 @@ CHOOSER
 143
 egypt-plan
 egypt-plan
-"hold" "attack at tick 35" "attack when threatened" "commander" "random commander" "no commander"
+"hold" "attack at tick 35" "attack when threatened" "block the roads" "commander" "random commander" "no commander"
 1
 
 CHOOSER
@@ -2571,6 +2606,21 @@ learning-side
 learning-side
 "egyptian" "israeli" "both"
 0
+
+SLIDER
+25
+1040
+220
+1073
+ditch-cover
+ditch-cover
+0
+100
+0.0
+5
+1
+%
+HORIZONTAL
 
 CHOOSER
 25
