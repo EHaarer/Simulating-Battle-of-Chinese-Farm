@@ -45,6 +45,12 @@ globals [
   commander-state commander-ground
   road-open-ticks      ;; ticks so far in which Israel had a supplied bridgehead
   commander-road-ticks
+  israel-commander-q   ;; Israel's own tables, same shape as Egypt's
+  israel-group-q
+  israel-state
+  israel-order
+  israel-road-ticks
+  squad-side
   squad-count          ;; the lists below hold one entry per squad
   squad-action squad-state squad-x squad-y squad-ground squad-size squad-kills
 ]
@@ -88,10 +94,14 @@ to setup
   ;; Keep what Egypt has learned from earlier battles
   let kept-commander-q commander-q
   let kept-group-q group-q
+  let kept-israel-commander-q israel-commander-q
+  let kept-israel-group-q israel-group-q
   clear-all
   set commander-q kept-commander-q
   set group-q kept-group-q
-  if not is-list? commander-q or not is-list? group-q [ forget-learning ]
+  set israel-commander-q kept-israel-commander-q
+  set israel-group-q kept-israel-group-q
+  if not is-list? commander-q or not is-list? group-q or not is-list? israel-commander-q [ forget-learning ]
 
   ;; --------------------------------------------
   ;; 1) WORLD SIZE: 512 x 512
@@ -679,15 +689,16 @@ to go
   set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
   set egyptian-farm-count count chinese-farm-patches with [captured-by = "egyptian"]
   update-egypt-plan
-  if group-mode != "scripts" [ squads-decide ]
+  if israel-mode != "class rules" and ticks mod 10 = 0 [ israel-commander-decides ]
+  if group-mode != "scripts" or israel-mode != "class rules" [ squads-decide ]
 
   ;; All units act in one random order, so neither side always shoots first
   ask turtles [
     ifelse breed = infantry [
-      ifelse team = "israeli" [ q-learn-move-israeli-infantry ]
+      ifelse team = "israeli" [ ifelse israel-mode = "class rules" [ q-learn-move-israeli-infantry ] [ israeli-squad-member-act 3 3 ] ]
         [ ifelse group-mode = "scripts" [ q-learn-move-egyptian-infantry ] [ squad-member-act 3 3 ] ]
     ] [
-      ifelse team = "israeli" [ q-learn-move-israeli ]
+      ifelse team = "israeli" [ ifelse israel-mode = "class rules" [ q-learn-move-israeli ] [ israeli-squad-member-act 4 2 ] ]
         [ ifelse group-mode = "scripts" [ q-learn-move-egyptian ] [ squad-member-act 4 2 ] ]
     ]
   ]
@@ -1583,7 +1594,7 @@ to reinforce-chinese-farm
   ]
 )
 
-  ask turtles with [ team = "israeli" ] [
+  ask turtles with [ team = "israeli" and israel-mode = "class rules" ] [
   ;; Priority 1: Defend bridgehead if owned and under threat (after tick 50)
   if ticks >= bridgehead-defend and [bridgehead?] of patch-here and [captured-by] of patch-here = "israeli" [
     let egyptian-threat turtles with [
@@ -1766,35 +1777,51 @@ end
 to forget-learning
   set commander-q n-values 54 [ [0 0 0] ]
   set group-q n-values 24 [ [0 0 0 0] ]
+  set israel-commander-q n-values 54 [ [0 0 0] ]
+  set israel-group-q n-values 24 [ [0 0 0 0] ]
 end
 
 ;; Squads of about 25. Also called when reinforcements arrive; existing squads keep their number.
 to setup-squads
   if squad-count = 0 [
     set squad-action [] set squad-state [] set squad-x [] set squad-y []
-    set squad-ground [] set squad-size [] set squad-kills []
+    set squad-ground [] set squad-size [] set squad-kills [] set squad-side []
     ask turtles [ set squad -1 ]
   ]
-  let newcomers turtles with [ team = "egyptian" and squad = -1 ]
+  let newcomers turtles with [ squad = -1 ]
   ask newcomers [
     set post patch-here
-    set post-ground chinese-farm-patches with [ distance [post] of myself <= 15 ]
+    if team = "egyptian" [ set post-ground chinese-farm-patches with [ distance [post] of myself <= 15 ] ]
   ]
-  foreach remove-duplicates sort [group-id] of newcomers [ g ->
-    let members sort newcomers with [ group-id = g ]
-    let n max (list 1 round (length members / 25))
-    foreach range (length members) [ i -> ask item i members [ set squad squad-count + (i mod n) ] ]
-    set squad-count squad-count + n
-    repeat n [
-      set squad-action lput -1 squad-action
-      set squad-state lput -1 squad-state
-      set squad-x lput 0 squad-x
-      set squad-y lput 0 squad-y
-      set squad-ground lput 0 squad-ground
-      set squad-size lput 0 squad-size
-      set squad-kills lput 0 squad-kills
-    ]
+  let egyptians newcomers with [ team = "egyptian" ]
+  foreach remove-duplicates sort [group-id] of egyptians [ g ->
+    make-squads "egyptian" sort egyptians with [ group-id = g ] ]
+  ;; Israeli groups have only 5 units, so join neighbouring groups of the same kind
+  let israelis newcomers with [ team = "israeli" ]
+  foreach list true false [ tanks? ->
+    foreach list true false [ east? ->
+      make-squads "israeli" sort-on [group-id] israelis with [ (breed = israeli-tanks) = tanks? and (xcor > 275) = east? ] ] ]
+end
+
+to make-squads [side members]
+  if empty? members [ stop ]
+  let n max (list 1 round (length members / 25))
+  foreach range (length members) [ i -> ask item i members [ set squad squad-count + floor (i * n / length members) ] ]
+  set squad-count squad-count + n
+  repeat n [
+    set squad-side lput side squad-side
+    set squad-action lput -1 squad-action
+    set squad-state lput -1 squad-state
+    set squad-x lput 0 squad-x
+    set squad-y lput 0 squad-y
+    set squad-ground lput 0 squad-ground
+    set squad-size lput 0 squad-size
+    set squad-kills lput 0 squad-kills
   ]
+end
+
+to-report side-learning? [side]
+  report learning-side = "both" or learning-side = side
 end
 
 ;; ---- Commander ----
@@ -1815,7 +1842,7 @@ to commander-decides
   set commander-state s
   set commander-ground israeli-farm-count
   set commander-road-ticks road-open-ticks
-  set egypt-order ifelse-value (egypt-plan = "random commander" or (learn-commander? and random-float 1 < exploration))
+  set egypt-order ifelse-value (egypt-plan = "random commander" or (learn-commander? and side-learning? "egyptian" and random-float 1 < exploration))
     [ random 3 ]
     [ best-index item s commander-q ]
 end
@@ -1824,7 +1851,7 @@ end
 ;; - "roads": minus the share of a 10-tick turn in which Israel had a supplied bridgehead
 ;; - "farm": percent of the farm that Israel lost (or minus what it gained)
 to commander-learns [future]
-  if not learn-commander? [ stop ]
+  if not learn-commander? or not side-learning? "egyptian" [ stop ]
   let r ifelse-value (commander-goal = "roads")
     [ (commander-road-ticks - road-open-ticks) / 10 ]
     [ (commander-ground - israeli-farm-count) / count chinese-farm-patches * 100 ]
@@ -1834,72 +1861,120 @@ to commander-learns [future]
     (replace-item egypt-order (item commander-state commander-q) new-q)
 end
 
+;; ---- Israel's commander ----
+;; Works like Egypt's. Orders: 0 hold the starting posts, 1 take and hold the bridgehead,
+;; 2 clear Egyptian units off the roads. Rewarded for the time its bridgehead is supplied.
+to israel-commander-decides
+  let s commander-situation
+  if ticks > 0 [ israel-commander-learns max item s israel-commander-q ]
+  set israel-state s
+  set israel-road-ticks road-open-ticks
+  set israel-order ifelse-value (israel-mode = "random" or (learn-commander? and side-learning? "israeli" and random-float 1 < exploration))
+    [ random 3 ]
+    [ best-index item s israel-commander-q ]
+end
+
+to israel-commander-learns [future]
+  if not learn-commander? or not side-learning? "israeli" [ stop ]
+  let r (road-open-ticks - israel-road-ticks) / 10
+  let row item israel-state israel-commander-q
+  let q item israel-order row
+  set israel-commander-q replace-item israel-state israel-commander-q
+    (replace-item israel-order row (q + 0.1 * (r + 0.95 * future - q)))
+end
+
+to-report road-blockers
+  report turtles with [ team = "egyptian" and (tirtur-distance <= 10 or akavish-distance <= 10) ]
+end
+
 ;; ---- Squads ----
+;; For Israel, action 2 is take the nearest bridgehead ground and 3 is fall back to the starting post
 ;; Actions: 0 stay, 1 attack the nearest enemy, 2 retake the nearest lost ground,
 ;; 3 fall back to the nearest fort, -1 follow the commander's order
 to squads-decide
   if ticks mod 5 != 0 [ stop ]
   foreach range squad-count [ g ->
-    let members turtles with [ team = "egyptian" and squad = g ]
-    let old-state item g squad-state
-    let s -1
-    if any? members [
-      let cx mean [xcor] of members
-      let cy mean [ycor] of members
-      let enemies count turtles with [ team = "israeli" and distancexy cx cy <= 20 ]
-      let threat ifelse-value (enemies = 0) [ 0 ] [ ifelse-value (enemies < count members) [ 1 ] [ 2 ] ]
-      let lost ifelse-value ((lost-ground-near cx cy) > 0) [ 1 ] [ 0 ]
-      set s egypt-order * 6 + threat * 2 + lost
-      squad-learns g (count members) (max item s group-q)
-      set squad-x replace-item g squad-x cx
-      set squad-y replace-item g squad-y cy
-      set squad-ground replace-item g squad-ground lost-ground-near cx cy
-      set squad-size replace-item g squad-size count members
-      set squad-kills replace-item g squad-kills 0
-      let a ifelse-value (random-float 100 < obedience) [ -1 ] [
-        ifelse-value (group-mode = "random" or (learn-groups? and random-float 1 < exploration))
-          [ random 4 ] [ best-index item s group-q ] ]
-      set squad-action replace-item g squad-action a
+    let side item g squad-side
+    let israeli? side = "israeli"
+    let mode ifelse-value israeli? [ israel-mode ] [ group-mode ]
+    if mode != "scripts" and mode != "class rules" [
+      let members turtles with [ squad = g ]
+      let old-state item g squad-state
+      let s -1
+      if any? members [
+        let cx mean [xcor] of members
+        let cy mean [ycor] of members
+        let enemies count turtles with [ team != side and distancexy cx cy <= 20 ]
+        let threat ifelse-value (enemies = 0) [ 0 ] [ ifelse-value (enemies < count members) [ 1 ] [ 2 ] ]
+        let ground ground-to-take side cx cy
+        set s (ifelse-value israeli? [ israel-order ] [ egypt-order ]) * 6 + threat * 2 + (ifelse-value (ground > 0) [ 1 ] [ 0 ])
+        let row item s (ifelse-value israeli? [ israel-group-q ] [ group-q ])
+        squad-learns g (count members) (max row)
+        set squad-x replace-item g squad-x cx
+        set squad-y replace-item g squad-y cy
+        set squad-ground replace-item g squad-ground ground
+        set squad-size replace-item g squad-size count members
+        set squad-kills replace-item g squad-kills 0
+        let a ifelse-value (random-float 100 < (ifelse-value israeli? [ israel-obedience ] [ obedience ])) [ -1 ] [
+          ifelse-value (mode = "random" or (learn-groups? and side-learning? side and random-float 1 < exploration))
+            [ random 4 ] [ best-index row ] ]
+        set squad-action replace-item g squad-action a
+      ]
+      if s = -1 and old-state != -1 [ squad-learns g 0 0 ]  ;; the squad was wiped out
+      set squad-state replace-item g squad-state s
     ]
-    if s = -1 and old-state != -1 [ squad-learns g 0 0 ]  ;; the squad was wiped out
-    set squad-state replace-item g squad-state s
   ]
 end
 
-to-report lost-ground-near [x y]
-  report count chinese-farm-patches with [ captured-by = "israeli" and distancexy x y <= 20 ]
+;; Egypt: farm ground lost to Israel nearby. Israel: bridgehead ground it doesn't hold nearby.
+to-report ground-to-take [side x y]
+  ifelse side = "israeli"
+    [ report count bridgehead-zone with [ captured-by != "israeli" and distancexy x y <= 20 ] ]
+    [ report count chinese-farm-patches with [ captured-by = "israeli" and distancexy x y <= 20 ] ]
 end
 
 ;; How well the squad carried out its order since its last decision, from -1 to 1
 ;;   hold: stayed within 10 patches; attack: got up to 10 patches closer to the bridgehead, or is in it
+;;   clear the roads (Israel): got closer to the nearest road blocker, or none are left
 ;;   counterattack or no commander: won back lost ground around where it was
 to-report order-progress [g survivors]
   if survivors = 0 [ report 0 ]
   let given floor ((item g squad-state) / 6)
-  let members turtles with [ team = "egyptian" and squad = g ]
+  let side item g squad-side
+  let members turtles with [ squad = g ]
   let cx mean [xcor] of members
   let cy mean [ycor] of members
   let oldx item g squad-x
   let oldy item g squad-y
+  if side = "israeli" and given = 2 [
+    let blockers road-blockers
+    if not any? blockers [ report 1 ]
+    let before min [distancexy oldx oldy] of blockers
+    let now min [distancexy cx cy] of blockers
+    report ifelse-value (now < 3) [ 1 ] [ max (list -1 min (list 1 ((before - now) / 10))) ]
+  ]
   if given = 0 [
     report ifelse-value (sqrt ((cx - oldx) ^ 2 + (cy - oldy) ^ 2) <= 10) [ 1 ] [ 0 ]
   ]
-  if given = 2 [
+  if given = (ifelse-value (side = "israeli") [ 1 ] [ 2 ]) [
     let before min [distancexy oldx oldy] of bridgehead-zone
     let now min [distancexy cx cy] of bridgehead-zone
     report ifelse-value (now < 3) [ 1 ] [ max (list -1 min (list 1 ((before - now) / 10))) ]
   ]
-  report max (list -1 min (list 1 ((item g squad-ground - lost-ground-near oldx oldy) / 10)))
+  report max (list -1 min (list 1 ((item g squad-ground - ground-to-take side oldx oldy) / 10)))
 end
 
 ;; Reward: carrying out the order, plus kills and minus losses at 0.2 each
 to squad-learns [g survivors future]
   let s item g squad-state
   let a item g squad-action
-  if not learn-groups? or s = -1 or a = -1 [ stop ]
+  let israeli? item g squad-side = "israeli"
+  if not learn-groups? or not side-learning? item g squad-side or s = -1 or a = -1 [ stop ]
   let r (order-progress g survivors) + (item g squad-kills - (item g squad-size - survivors)) / 5
-  let q item a item s group-q
-  set group-q replace-item s group-q (replace-item a (item s group-q) (q + 0.05 * (r + 0.9 * future - q)))
+  let table ifelse-value israeli? [ israel-group-q ] [ group-q ]
+  let q item a item s table
+  set table replace-item s table (replace-item a (item s table) (q + 0.05 * (r + 0.9 * future - q)))
+  ifelse israeli? [ set israel-group-q table ] [ set group-q table ]
 end
 
 ;; One squad member moves up to speed patches, then shoots at everyone in range
@@ -1937,6 +2012,32 @@ to-report best-index [values]
   report one-of filter [ i -> item i values = best ] range length values
 end
 
+to israeli-squad-member-act [speed shooting-range]
+  let a item squad squad-action
+  if a = -1 [ set a item israel-order [3 2 5] ]
+  let target nobody
+  if a = 1 [ set target min-one-of turtles with [ team = "egyptian" ] [ distance myself ] ]
+  if a = 5 [
+    set target min-one-of road-blockers [ distance myself ]
+    if target = nobody [ set a 2 ]
+  ]
+  if (a = 1 or a = 5) and target != nobody and distance target <= shooting-range [ set target nobody ]
+  if a = 2 [ set target min-one-of bridgehead-zone with [ captured-by != "israeli" ] [ distance myself ] ]
+  if a = 3 [ set target post ]
+  if target != nobody and distance target > 0 [
+    face target
+    fd min (list speed distance target)
+  ]
+  let kills 0
+  ask turtles with [ team = "egyptian" ] in-radius shooting-range [
+    if random-float 1 < hit-chance myself [
+      set kills kills + 1
+      penalize-death
+    ]
+  ]
+  set squad-kills replace-item squad squad-kills (item squad squad-kills + kills)
+end
+
 ;; ---- Practice ----
 ;; Fight n battles of 200 ticks. Exploration falls steadily from 100% to 10%.
 to practise [n]
@@ -1946,7 +2047,8 @@ to practise [n]
     repeat 200 [ go ]
     set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
     if egypt-plan = "commander" or egypt-plan = "random commander" [ commander-learns 0 ]
-    print (word "Practice " (i + 1) " Israel holds " israeli-farm-count " Egypt units " count turtles with [team = "egyptian"] " Israel units " count turtles with [team = "israeli"])
+    if israel-mode != "class rules" [ israel-commander-learns 0 ]
+    print (word "Practice " (i + 1) " Israel holds " israeli-farm-count " Egypt units " count turtles with [team = "egyptian"] " Israel units " count turtles with [team = "israeli"] " supplied ticks " road-open-ticks)
   ]
   set exploration 0
 end
@@ -1956,6 +2058,8 @@ to save-learning [file]
   file-open file
   file-write commander-q
   file-write group-q
+  file-write israel-commander-q
+  file-write israel-group-q
   file-close
 end
 
@@ -1965,6 +2069,14 @@ to load-learning [file]
   ;; Tables saved before the road goal have 27 situations
   if length commander-q = 27 [ set commander-q sentence commander-q n-values 27 [ [0 0 0] ] ]
   set group-q file-read
+  ;; Older files hold only Egypt's tables
+  ifelse file-at-end? [
+    set israel-commander-q n-values 54 [ [0 0 0] ]
+    set israel-group-q n-values 24 [ [0 0 0 0] ]
+  ] [
+    set israel-commander-q file-read
+    set israel-group-q file-read
+  ]
   file-close
 end
 
@@ -2412,6 +2524,41 @@ mine-share
 1
 %
 HORIZONTAL
+
+CHOOSER
+25
+895
+220
+940
+israel-mode
+israel-mode
+"class rules" "learned" "random"
+0
+
+SLIDER
+25
+945
+220
+978
+israel-obedience
+israel-obedience
+0
+100
+50.0
+5
+1
+%
+HORIZONTAL
+
+CHOOSER
+25
+985
+220
+1030
+learning-side
+learning-side
+"egyptian" "israeli" "both"
+0
 
 CHOOSER
 25
