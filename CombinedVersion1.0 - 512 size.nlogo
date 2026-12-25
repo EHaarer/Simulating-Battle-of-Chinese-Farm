@@ -580,10 +580,14 @@ to go
   set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
   set egyptian-farm-count count chinese-farm-patches with [captured-by = "egyptian"]
 
-  ask israeli-tanks [ q-learn-move-israeli ]
-  ask egyptian-tanks [ q-learn-move-egyptian ]
-  ask infantry with [team = "israeli"] [ q-learn-move-israeli-infantry ]
-  ask infantry with [team = "egyptian"] [ q-learn-move-egyptian-infantry ]
+  ;; All units act in one random order, so neither side always shoots first
+  ask turtles [
+    ifelse breed = infantry [
+      ifelse team = "israeli" [ q-learn-move-israeli-infantry ] [ q-learn-move-egyptian-infantry ]
+    ] [
+      ifelse team = "israeli" [ q-learn-move-israeli ] [ q-learn-move-egyptian ]
+    ]
+  ]
   capture-chinese-farm
   reinforce-chinese-farm
   check-win-condition
