@@ -862,7 +862,8 @@ to q-learn-move-israeli-infantry
   ]
 
   ; Attack nearby Egyptian infantry with death penalty applied
-  ask infantry with [team = "egyptian"] in-radius 10 [
+  ;; Range 3 matches Egyptian infantry (was 10)
+  ask infantry with [team = "egyptian"] in-radius 3 [
     if random-float 1 < kill-prob [ penalize-death ]
   ]
 
