@@ -38,6 +38,14 @@ globals [
   egyptian-farm-count
   battle-over?
   egypt-attacking?     ;; true while Egypt is ordered to attack the bridgehead (see egypt-plan)
+
+  ;; Two-layer learning (see TWO-LAYER LEARNING near the end of the code)
+  egypt-order          ;; 0 hold, 1 counterattack, 2 attack the bridgehead, 3 no commander
+  commander-q          ;; 27 situations x 3 orders
+  group-q              ;; 24 situations x 4 actions
+  commander-state commander-ground
+  squad-count          ;; the lists below hold one entry per squad
+  squad-action squad-state squad-x squad-y squad-ground squad-size squad-kills
 ]
 
 breed [israeli-tanks israeli-tank]
@@ -65,13 +73,20 @@ turtles-own [
   defense-center  ;; Used for Egyptian defensive positioning
   last-state      ;; For death penalty updates
   last-action     ;; For death penalty updates
+  squad           ;; Egyptian group of about 25 that decides together
 ]
 
 ;------------------------------------------------
 ; SETUP
 ;------------------------------------------------
 to setup
+  ;; Keep what Egypt has learned from earlier battles
+  let kept-commander-q commander-q
+  let kept-group-q group-q
   clear-all
+  set commander-q kept-commander-q
+  set group-q kept-group-q
+  if not is-list? commander-q or not is-list? group-q [ forget-learning ]
 
   ;; --------------------------------------------
   ;; 1) WORLD SIZE: 512 x 512
@@ -187,6 +202,7 @@ to setup
   setup-units
   setup-fortified-lines
   setup-mines
+  setup-squads
 
   reset-ticks
 
@@ -201,16 +217,24 @@ to setup
 end
 
 
-;; The egypt-plan chooser sets how rigid Egypt is:
+;; The egypt-plan chooser sets who decides Egypt's overall strategy:
 ;; - "hold": never attacks the bridgehead, only retakes ground lost within 15 patches
 ;; - "attack at tick 35": attacks after a fixed time, whatever Israel does
 ;; - "attack when threatened": attacks while Israel holds 25 or more bridgehead patches
+;; - "commander": a learning commander gives a new order every 10 ticks
+;; - "random commander": gives a random order every 10 ticks, for comparison
+;; - "no commander": no orders, so groups are on their own
 to update-egypt-plan
-  if egypt-plan = "hold" [ set egypt-attacking? false ]
-  if egypt-plan = "attack at tick 35" [ set egypt-attacking? ticks >= bridgehead-attack ]
-  if egypt-plan = "attack when threatened" [
-    set egypt-attacking? (count bridgehead-zone with [captured-by = "israeli"]) >= 25
+  if egypt-plan = "hold" [ set egypt-order 0 ]
+  if egypt-plan = "attack at tick 35" [
+    set egypt-order ifelse-value (ticks >= bridgehead-attack) [ 2 ] [ 1 ]
   ]
+  if egypt-plan = "attack when threatened" [
+    set egypt-order ifelse-value ((count bridgehead-zone with [captured-by = "israeli"]) >= 25) [ 2 ] [ 1 ]
+  ]
+  if egypt-plan = "no commander" [ set egypt-order 3 ]
+  if (egypt-plan = "commander" or egypt-plan = "random commander") and ticks mod 10 = 0 [ commander-decides ]
+  set egypt-attacking? (egypt-order = 2)
 end
 
 to spawn-reinforcements
@@ -242,6 +266,7 @@ to spawn-reinforcements
     create-egyptian-tanks 40 [  ; 15 new tanks
       set group-id group-counter
       set team "egyptian"
+      set squad -1
       set shape "triangle"
       set color 25
       setxy (200 - 10 + random 30) (360 - 10 + random 30)  ; Spawn near original Egyptian positions
@@ -253,6 +278,7 @@ to spawn-reinforcements
     create-infantry 50 [  ; 25 new infantry
       set group-id group-counter
       set team "egyptian"
+      set squad -1
       set shape "person"
       set color 15
       setxy (200 - 10 + random 30) (360 - 10 + random 30)
@@ -261,6 +287,7 @@ to spawn-reinforcements
     ]
     set group-counter group-counter + 1
 
+    setup-squads
     show "Reinforcements have arrived for both sides!"
     set israeli-reinforcements-spawned? true
     set egyptian-reinforcements-spawned? true
@@ -593,24 +620,27 @@ to setup-units
 end
 
 to go
-  if battle-over? [ stop ]
-  update-egypt-plan
+  if battle-over? and stop-when-beaten? [ stop ]
 
   ;; Count once per tick instead of once per unit (used in compute-reward)
   set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
   set egyptian-farm-count count chinese-farm-patches with [captured-by = "egyptian"]
+  update-egypt-plan
+  if group-mode != "scripts" [ squads-decide ]
 
   ;; All units act in one random order, so neither side always shoots first
   ask turtles [
     ifelse breed = infantry [
-      ifelse team = "israeli" [ q-learn-move-israeli-infantry ] [ q-learn-move-egyptian-infantry ]
+      ifelse team = "israeli" [ q-learn-move-israeli-infantry ]
+        [ ifelse group-mode = "scripts" [ q-learn-move-egyptian-infantry ] [ squad-member-act 3 3 ] ]
     ] [
-      ifelse team = "israeli" [ q-learn-move-israeli ] [ q-learn-move-egyptian ]
+      ifelse team = "israeli" [ q-learn-move-israeli ]
+        [ ifelse group-mode = "scripts" [ q-learn-move-egyptian ] [ squad-member-act 4 2 ] ]
     ]
   ]
   capture-chinese-farm
   reinforce-chinese-farm
-  check-win-condition
+  if not battle-over? [ check-win-condition ]
   check-landmines
   spawn-reinforcements
   ;;show (word "Israeli Units: " count turtles with [team = "israeli"])
@@ -1062,6 +1092,9 @@ to-report choose-action-israeli [s]
 end
 
 to-report choose-action-egyptian [s]
+  if not unit-learning? [
+    report one-of ["move-north" "move-south" "move-east" "move-west" "defend" "surround"]
+  ]
   if (random-float 1 < e-epsilon) [
     report one-of ["move-north" "move-south" "move-east" "move-west" "defend" "surround"]
   ]
@@ -1297,6 +1330,7 @@ to update-q-table-israeli [s a r s2]
 end
 
 to update-q-table-egyptian [s a r s2]
+  if not unit-learning? [ stop ]
   let g group-id  ; use the turtle's group-id for the Egyptian Q-table
   let next-action max-arg-group s2 g "egyptian"
   let old-q q-value-egyptian-group g s a
@@ -1381,7 +1415,7 @@ end
 ; Enhanced to prioritize strategic locations
 to reinforce-chinese-farm
   ;; --- Egyptian Tanks ---
-  ask egyptian-tanks [
+  ask egyptian-tanks with [ group-mode = "scripts" ] [
     if egypt-attacking? [
       ifelse any? bridgehead-zone with [ captured-by != "egyptian" and distance myself <= 100 ] [
         let target min-one-of bridgehead-zone with [ captured-by != "egyptian" ] [ distance myself ]
@@ -1436,7 +1470,7 @@ to reinforce-chinese-farm
   ]
 
   ;; --- Egyptian Infantry ---
-  ask infantry with [ team = "egyptian" ] [
+  ask infantry with [ team = "egyptian" and group-mode = "scripts" ] [
     if egypt-attacking? [
       ifelse any? bridgehead-zone with [ captured-by != "egyptian" and distance myself <= 100 ] [
         let target min-one-of bridgehead-zone with [ captured-by != "egyptian" ] [ distance myself ]
@@ -1474,7 +1508,7 @@ to reinforce-chinese-farm
           fd 1.25
         ]
       ] [
-        let counterattack-range ifelse-value (egypt-plan = "hold") [ 15 ] [ 100 ]
+        let counterattack-range ifelse-value (egypt-order = 0) [ 15 ] [ 100 ]
         let captured-patches chinese-farm-patches with [ captured-by = "israeli" and distance myself <= counterattack-range ]
         ifelse any? captured-patches [
   face min-one-of captured-patches [ distance myself ]
@@ -1624,6 +1658,201 @@ to penalize-death
     update-q-table-egyptian s a -1000 s2
   ]
   die
+end
+
+;------------------------------------------------
+; TWO-LAYER LEARNING
+;   Commander: every 10 ticks, picks an order for the whole army.
+;   Squads: every 5 ticks, pick an action, or follow the order.
+;   The commander is rewarded for limiting the ground Israel holds. Squads are
+;   rewarded for carrying out the order and for kills, and penalised for losses.
+;------------------------------------------------
+to forget-learning
+  set commander-q n-values 27 [ [0 0 0] ]
+  set group-q n-values 24 [ [0 0 0 0] ]
+end
+
+;; Squads of about 25. Also called when reinforcements arrive; existing squads keep their number.
+to setup-squads
+  if squad-count = 0 [
+    set squad-action [] set squad-state [] set squad-x [] set squad-y []
+    set squad-ground [] set squad-size [] set squad-kills []
+    ask turtles [ set squad -1 ]
+  ]
+  let newcomers turtles with [ team = "egyptian" and squad = -1 ]
+  foreach remove-duplicates sort [group-id] of newcomers [ g ->
+    let members sort newcomers with [ group-id = g ]
+    let n max (list 1 round (length members / 25))
+    foreach range (length members) [ i -> ask item i members [ set squad squad-count + (i mod n) ] ]
+    set squad-count squad-count + n
+    repeat n [
+      set squad-action lput -1 squad-action
+      set squad-state lput -1 squad-state
+      set squad-x lput 0 squad-x
+      set squad-y lput 0 squad-y
+      set squad-ground lput 0 squad-ground
+      set squad-size lput 0 squad-size
+      set squad-kills lput 0 squad-kills
+    ]
+  ]
+end
+
+;; ---- Commander ----
+to-report commander-situation
+  let held (count bridgehead-zone with [captured-by = "israeli"]) / count bridgehead-zone
+  let a ifelse-value (held < 0.1) [ 0 ] [ ifelse-value (held < 0.4) [ 1 ] [ 2 ] ]
+  let ratio (count turtles with [team = "egyptian"]) / max (list 1 count turtles with [team = "israeli"])
+  let b ifelse-value (ratio < 0.8) [ 0 ] [ ifelse-value (ratio <= 1.25) [ 1 ] [ 2 ] ]
+  let c ifelse-value (ticks < 50) [ 0 ] [ ifelse-value (ticks < 100) [ 1 ] [ 2 ] ]
+  report a * 9 + b * 3 + c
+end
+
+to commander-decides
+  let s commander-situation
+  if ticks > 0 [ commander-learns max item s commander-q ]
+  set commander-state s
+  set commander-ground israeli-farm-count
+  set egypt-order ifelse-value (egypt-plan = "random commander" or (learn-commander? and random-float 1 < exploration))
+    [ random 3 ]
+    [ best-index item s commander-q ]
+end
+
+;; Reward: percent of the farm that Israel lost (or minus what it gained) since the last order
+to commander-learns [future]
+  if not learn-commander? [ stop ]
+  let r (commander-ground - israeli-farm-count) / count chinese-farm-patches * 100
+  let q item egypt-order item commander-state commander-q
+  let new-q q + 0.1 * (r + 0.95 * future - q)
+  set commander-q replace-item commander-state commander-q
+    (replace-item egypt-order (item commander-state commander-q) new-q)
+end
+
+;; ---- Squads ----
+;; Actions: 0 stay, 1 attack the nearest enemy, 2 retake the nearest lost ground,
+;; 3 fall back to the nearest fort, -1 follow the commander's order
+to squads-decide
+  if ticks mod 5 != 0 [ stop ]
+  foreach range squad-count [ g ->
+    let members turtles with [ team = "egyptian" and squad = g ]
+    let old-state item g squad-state
+    let s -1
+    if any? members [
+      let cx mean [xcor] of members
+      let cy mean [ycor] of members
+      let enemies count turtles with [ team = "israeli" and distancexy cx cy <= 20 ]
+      let threat ifelse-value (enemies = 0) [ 0 ] [ ifelse-value (enemies < count members) [ 1 ] [ 2 ] ]
+      let lost ifelse-value ((lost-ground-near cx cy) > 0) [ 1 ] [ 0 ]
+      set s egypt-order * 6 + threat * 2 + lost
+      squad-learns g (count members) (max item s group-q)
+      set squad-x replace-item g squad-x cx
+      set squad-y replace-item g squad-y cy
+      set squad-ground replace-item g squad-ground lost-ground-near cx cy
+      set squad-size replace-item g squad-size count members
+      set squad-kills replace-item g squad-kills 0
+      let a ifelse-value (random-float 100 < obedience) [ -1 ] [
+        ifelse-value (group-mode = "random" or (learn-groups? and random-float 1 < exploration))
+          [ random 4 ] [ best-index item s group-q ] ]
+      set squad-action replace-item g squad-action a
+    ]
+    if s = -1 and old-state != -1 [ squad-learns g 0 0 ]  ;; the squad was wiped out
+    set squad-state replace-item g squad-state s
+  ]
+end
+
+to-report lost-ground-near [x y]
+  report count chinese-farm-patches with [ captured-by = "israeli" and distancexy x y <= 20 ]
+end
+
+;; How well the squad carried out its order since its last decision, from -1 to 1
+;;   hold: stayed within 10 patches; attack: got up to 10 patches closer to the bridgehead, or is in it
+;;   counterattack or no commander: won back lost ground around where it was
+to-report order-progress [g survivors]
+  if survivors = 0 [ report 0 ]
+  let given floor ((item g squad-state) / 6)
+  let members turtles with [ team = "egyptian" and squad = g ]
+  let cx mean [xcor] of members
+  let cy mean [ycor] of members
+  let oldx item g squad-x
+  let oldy item g squad-y
+  if given = 0 [
+    report ifelse-value (sqrt ((cx - oldx) ^ 2 + (cy - oldy) ^ 2) <= 10) [ 1 ] [ 0 ]
+  ]
+  if given = 2 [
+    let before min [distancexy oldx oldy] of bridgehead-zone
+    let now min [distancexy cx cy] of bridgehead-zone
+    report ifelse-value (now < 3) [ 1 ] [ max (list -1 min (list 1 ((before - now) / 10))) ]
+  ]
+  report max (list -1 min (list 1 ((item g squad-ground - lost-ground-near oldx oldy) / 10)))
+end
+
+;; Reward: carrying out the order, plus kills and minus losses at 0.2 each
+to squad-learns [g survivors future]
+  let s item g squad-state
+  let a item g squad-action
+  if not learn-groups? or s = -1 or a = -1 [ stop ]
+  let r (order-progress g survivors) + (item g squad-kills - (item g squad-size - survivors)) / 5
+  let q item a item s group-q
+  set group-q replace-item s group-q (replace-item a (item s group-q) (q + 0.05 * (r + 0.9 * future - q)))
+end
+
+;; One squad member moves up to speed patches, then shoots at everyone in range
+to squad-member-act [speed shooting-range]
+  let a item squad squad-action
+  if a = -1 [ set a item egypt-order [0 2 4 0] ]
+  let target nobody
+  if a = 1 [
+    set target min-one-of turtles with [ team = "israeli" ] [ distance myself ]
+    if target != nobody and distance target <= shooting-range [ set target nobody ]
+  ]
+  if a = 2 [ set target min-one-of chinese-farm-patches with [ captured-by = "israeli" ] [ distance myself ] ]
+  if a = 3 [ set target min-one-of strategic-locations [ distance myself ] ]
+  if a = 4 [ set target min-one-of bridgehead-zone with [ captured-by != "egyptian" ] [ distance myself ] ]
+  if target != nobody and distance target > 0 [
+    face target
+    fd min (list speed distance target)
+  ]
+  let kills 0
+  ask turtles with [ team = "israeli" ] in-radius shooting-range [
+    if random-float 1 < hit-chance myself [
+      set kills kills + 1
+      penalize-death
+    ]
+  ]
+  set squad-kills replace-item squad squad-kills (item squad squad-kills + kills)
+end
+
+to-report best-index [values]
+  let best max values
+  report one-of filter [ i -> item i values = best ] range length values
+end
+
+;; ---- Practice ----
+;; Fight n battles of 200 ticks. Exploration falls steadily from 100% to 10%.
+to practise [n]
+  foreach range n [ i ->
+    set exploration 1 - 0.9 * i / max (list 1 (n - 1))
+    setup
+    repeat 200 [ go ]
+    set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
+    if egypt-plan = "commander" or egypt-plan = "random commander" [ commander-learns 0 ]
+    print (word "Practice " (i + 1) " Israel holds " israeli-farm-count " Egypt units " count turtles with [team = "egyptian"] " Israel units " count turtles with [team = "israeli"])
+  ]
+  set exploration 0
+end
+
+to save-learning [file]
+  if file-exists? file [ file-delete file ]
+  file-open file
+  file-write commander-q
+  file-write group-q
+  file-close
+end
+
+to load-learning [file]
+  file-open file
+  set commander-q file-read
+  set group-q file-read
+  file-close
 end
 
 to focused-epsilon-search
@@ -1940,8 +2169,92 @@ CHOOSER
 143
 egypt-plan
 egypt-plan
-"hold" "attack at tick 35" "attack when threatened"
+"hold" "attack at tick 35" "attack when threatened" "commander" "random commander" "no commander"
 1
+
+CHOOSER
+25
+370
+220
+415
+group-mode
+group-mode
+"scripts" "learned" "random"
+0
+
+SLIDER
+25
+425
+220
+458
+obedience
+obedience
+0
+100
+0.0
+5
+1
+%
+HORIZONTAL
+
+SLIDER
+25
+465
+220
+498
+exploration
+exploration
+0
+1
+0.0
+0.05
+1
+NIL
+HORIZONTAL
+
+SWITCH
+25
+505
+220
+538
+learn-commander?
+learn-commander?
+1
+1
+-1000
+
+SWITCH
+25
+545
+220
+578
+learn-groups?
+learn-groups?
+1
+1
+-1000
+
+SWITCH
+25
+585
+220
+618
+unit-learning?
+unit-learning?
+0
+1
+-1000
+
+SWITCH
+25
+625
+220
+658
+stop-when-beaten?
+stop-when-beaten?
+0
+1
+-1000
 
 PLOT
 24
