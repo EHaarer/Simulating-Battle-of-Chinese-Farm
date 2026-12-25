@@ -1,5 +1,50 @@
 # Road results
 
+The first section is the current version: Egypt's crossroads troops are dug in, Egypt has a "block the
+roads" order, and commanders learn from whole battles. The older version is kept below it.
+
+## Current version (dug-in troops, block order)
+
+Settings: `starting-forces` historical, `israeli-accuracy` 20, `egyptian-accuracy` 1.6, `ditch-cover` 85,
+`mine-share` 0.7, `commander-turn` 50, `learn-from` whole battle, `commander-goal` roads.
+
+Share of the battle Israel was supplied (32 battles per case, 16 to 20 for random orders and always block):
+
+| Egypt | Israel: class rules | Israel: two layers |
+|---|---|---|
+| Hold | 74% | 79% |
+| Two layers, groups always obey | 11% | 75% |
+| Two layers, groups obey half the time | 31% | 83% |
+| Two layers, groups never have to obey | not run | 85% |
+| Random orders, groups always obey | 55% | 82% |
+| Always block the roads | 0% | 82% |
+
+In "Hold" against two layers, Israel was trained against a holding Egypt. In the other two-layer rows both
+sides were trained against each other. Israel's groups obey half the time throughout.
+The class-rules column for Hold and Always block comes from the earlier learning settings, which those
+fixed plans don't use.
+
+With the earlier commander learning (a new order every 10 ticks, scored one order at a time) Egypt
+reached only 68% against class rules, no better than random orders, although always blocking gave 0%.
+
+Permutation tests on 4 averages per case (smallest possible p is 0.029, no correction for several tests):
+hold against obedient learned Egypt, p = 0.029 with class-rules Israel and p = 0.31 with two-layer Israel;
+always obey against never have to obey, two-layer Israel, p = 0.029; learned against random orders with
+obedient groups, p = 0.029 with class-rules Israel and p = 0.17 with two-layer Israel.
+
+Fit with Egypt on hold (32 battles): Israeli tanks lost by 4 am 51 (real 56), Egyptian tanks lost 55
+(real 62), Israeli tanks left at noon 20 (real 27). Accuracy, cover and mines were set by hand to match
+the first two and to keep the crossroads garrison alive, so none of these is an independent test.
+Independent check that fails: with Egypt on hold, a road opens at about 10:30 pm and never closes again,
+but Egypt closed Akavish on the morning of 16 October.
+
+`battles, dug in.csv` has every battle. Case names: first letter Egypt (R hold, E learned), second Israel
+(R class rules, I learned), then how often Egypt's groups obey. blk always block, att attack at tick 35,
+rnd random, holdX hold against Israel trained on a learning Egypt, cross pairs learners that never met.
+Tables ending v2 use the earlier commander learning, v3 the current one.
+
+# Older version (no ditches, no block order)
+
 Israel's real aim was to keep a road open to its bridgehead. These 384 battles score that directly.
 
 **Supplied** means Israel holds at least half of the bridgehead area, and Tirtur or Akavish has fewer
