@@ -41,9 +41,11 @@ globals [
 
   ;; Two-layer learning (see TWO-LAYER LEARNING near the end of the code)
   egypt-order          ;; 0 hold, 1 counterattack, 2 attack the bridgehead, 3 no commander
-  commander-q          ;; 27 situations x 3 orders
+  commander-q          ;; 54 situations x 3 orders
   group-q              ;; 24 situations x 4 actions
   commander-state commander-ground
+  road-open-ticks      ;; ticks so far in which Israel had a supplied bridgehead
+  commander-road-ticks
   squad-count          ;; the lists below hold one entry per squad
   squad-action squad-state squad-x squad-y squad-ground squad-size squad-kills
 ]
@@ -63,6 +65,8 @@ patches-own [
   fortified?
   mine?
   bridgehead?
+  tirtur-distance     ;; patches to each road from the junction to the canal crossing
+  akavish-distance
 ]
 
 turtles-own [
@@ -202,6 +206,7 @@ to setup
   setup-units
   setup-fortified-lines
   setup-mines
+  setup-roads
   setup-squads
 
   reset-ticks
@@ -642,6 +647,7 @@ to go
   reinforce-chinese-farm
   if not battle-over? [ check-win-condition ]
   check-landmines
+  if israel-supplied? [ set road-open-ticks road-open-ticks + 1 ]
   spawn-reinforcements
   ;;show (word "Israeli Units: " count turtles with [team = "israeli"])
   ;;show (word "Egyptian Units: " count turtles with [team = "egyptian"])
@@ -1661,14 +1667,56 @@ to penalize-death
 end
 
 ;------------------------------------------------
+; ROADS TO THE CROSSING
+;   Israel needed Tirtur or Akavish open to bring bridges and supplies to the canal.
+;   Both run from the junction east of the farm to the crossing by the Great Bitter Lake.
+;------------------------------------------------
+to setup-roads
+  let tirtur [[284 313] [277 325] [272 335] [263 323] [251 314] [239 303] [227 294] [215 285] [203 275] [191 266] [179 255] [168 248]]
+  let akavish [[284 313] [272 307] [260 297] [250 285] [244 273] [237 261] [231 249] [227 237] [224 225] [222 222] [212 223] [203 235] [191 244] [179 247] [168 248]]
+  ask patches [ set tirtur-distance 999 set akavish-distance 999 ]
+  ask patches with [ pxcor > 135 and pxcor < 320 and pycor > 185 and pycor < 370 ] [
+    set tirtur-distance distance-to-route tirtur
+    set akavish-distance distance-to-route akavish
+  ]
+end
+
+to-report distance-to-route [route]  ;; patch reporter: distance to the nearest stretch of the route
+  let best 999
+  foreach range (length route - 1) [ i ->
+    let x1 first item i route  let y1 last item i route
+    let run-x first item (i + 1) route - x1  let run-y last item (i + 1) route - y1
+    let along max (list 0 min (list 1 (((pxcor - x1) * run-x + (pycor - y1) * run-y) / (run-x ^ 2 + run-y ^ 2))))
+    set best min (list best sqrt ((pxcor - x1 - along * run-x) ^ 2 + (pycor - y1 - along * run-y) ^ 2))
+  ]
+  report best
+end
+
+;; A road is closed while at least 5 Egyptian units are within 10 patches of it
+to-report tirtur-open?
+  report count turtles with [ team = "egyptian" and tirtur-distance <= 10 ] < 5
+end
+
+to-report akavish-open?
+  report count turtles with [ team = "egyptian" and akavish-distance <= 10 ] < 5
+end
+
+;; Israel's real aim: hold at least half of the bridgehead area, with a road to it open
+to-report israel-supplied?
+  report (count bridgehead-zone with [captured-by = "israeli"]) >= (count bridgehead-zone) / 2
+    and (tirtur-open? or akavish-open?)
+end
+
+;------------------------------------------------
 ; TWO-LAYER LEARNING
 ;   Commander: every 10 ticks, picks an order for the whole army.
 ;   Squads: every 5 ticks, pick an action, or follow the order.
-;   The commander is rewarded for limiting the ground Israel holds. Squads are
+;   The commander is rewarded for keeping Israel's bridgehead unsupplied, or for
+;   limiting the farm ground Israel holds (see commander-goal). Squads are
 ;   rewarded for carrying out the order and for kills, and penalised for losses.
 ;------------------------------------------------
 to forget-learning
-  set commander-q n-values 27 [ [0 0 0] ]
+  set commander-q n-values 54 [ [0 0 0] ]
   set group-q n-values 24 [ [0 0 0 0] ]
 end
 
@@ -1704,7 +1752,9 @@ to-report commander-situation
   let ratio (count turtles with [team = "egyptian"]) / max (list 1 count turtles with [team = "israeli"])
   let b ifelse-value (ratio < 0.8) [ 0 ] [ ifelse-value (ratio <= 1.25) [ 1 ] [ 2 ] ]
   let c ifelse-value (ticks < 50) [ 0 ] [ ifelse-value (ticks < 100) [ 1 ] [ 2 ] ]
-  report a * 9 + b * 3 + c
+  ;; When the goal is the roads, the commander also sees whether Israel is supplied right now
+  let d ifelse-value (commander-goal = "roads" and israel-supplied?) [ 1 ] [ 0 ]
+  report d * 27 + a * 9 + b * 3 + c
 end
 
 to commander-decides
@@ -1712,15 +1762,20 @@ to commander-decides
   if ticks > 0 [ commander-learns max item s commander-q ]
   set commander-state s
   set commander-ground israeli-farm-count
+  set commander-road-ticks road-open-ticks
   set egypt-order ifelse-value (egypt-plan = "random commander" or (learn-commander? and random-float 1 < exploration))
     [ random 3 ]
     [ best-index item s commander-q ]
 end
 
-;; Reward: percent of the farm that Israel lost (or minus what it gained) since the last order
+;; Reward since the last order, depending on commander-goal:
+;; - "roads": minus the share of a 10-tick turn in which Israel had a supplied bridgehead
+;; - "farm": percent of the farm that Israel lost (or minus what it gained)
 to commander-learns [future]
   if not learn-commander? [ stop ]
-  let r (commander-ground - israeli-farm-count) / count chinese-farm-patches * 100
+  let r ifelse-value (commander-goal = "roads")
+    [ (commander-road-ticks - road-open-ticks) / 10 ]
+    [ (commander-ground - israeli-farm-count) / count chinese-farm-patches * 100 ]
   let q item egypt-order item commander-state commander-q
   let new-q q + 0.1 * (r + 0.95 * future - q)
   set commander-q replace-item commander-state commander-q
@@ -1851,6 +1906,8 @@ end
 to load-learning [file]
   file-open file
   set commander-q file-read
+  ;; Tables saved before the road goal have 27 situations
+  if length commander-q = 27 [ set commander-q sentence commander-q n-values 27 [ [0 0 0] ] ]
   set group-q file-read
   file-close
 end
@@ -2244,6 +2301,16 @@ unit-learning?
 0
 1
 -1000
+
+CHOOSER
+25
+665
+220
+710
+commander-goal
+commander-goal
+"roads" "farm"
+0
 
 SWITCH
 25
