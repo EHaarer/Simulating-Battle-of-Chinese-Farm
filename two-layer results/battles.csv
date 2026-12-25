@@ -1,0 +1,337 @@
+version,learner,battle,israeli_tanks,egyptian_tanks,israeli_infantry,egyptian_infantry,bridgehead_israel_patches,bridgehead_egypt_patches,farm_israel_patches,farm_egypt_patches,farm_patches,farm_israel_average_pct
+"Learned commander, learned groups, 50% strict",1,1,0,116,0,174,0,1460,0,5097,15874,1.23
+"Learned commander, learned groups, 50% strict",1,2,0,98,0,191,0,1274,0,4852,15874,0.81
+"Learned commander, learned groups, 50% strict",1,3,0,114,0,241,0,1203,0,4649,15874,1.48
+"Learned commander, learned groups, 50% strict",1,4,0,118,0,207,0,1167,0,4407,15874,1.28
+"Learned commander, learned groups, 50% strict",1,5,0,85,0,232,0,1156,0,4538,15874,1.03
+"Learned commander, learned groups, 50% strict",1,6,0,69,0,294,0,1102,0,4475,15874,1.16
+"Learned commander, learned groups, 50% strict",1,7,0,122,0,211,0,1140,0,4664,15874,0.91
+"Learned commander, learned groups, 50% strict",1,8,0,157,0,194,0,1136,0,4515,15874,1.08
+"Learned commander, learned groups, 50% strict",1,9,0,115,0,199,0,1153,0,4398,15874,1.34
+"Learned commander, learned groups, 50% strict",1,10,0,96,0,193,0,1228,0,4887,15874,1.05
+"Learned commander, learned groups, 50% strict",2,1,0,122,0,255,0,2336,0,5481,15874,0.67
+"Learned commander, learned groups, 50% strict",2,2,0,78,0,193,0,2336,0,5784,15874,0.23
+"Learned commander, learned groups, 50% strict",2,3,0,86,0,244,0,2336,0,5560,15874,0.73
+"Learned commander, learned groups, 50% strict",2,4,0,66,0,238,0,2336,0,5752,15874,0.32
+"Learned commander, learned groups, 50% strict",2,5,0,98,0,246,0,2336,0,5562,15874,0.75
+"Learned commander, learned groups, 50% strict",2,6,0,49,0,244,0,2336,0,5673,15874,0.67
+"Learned commander, learned groups, 50% strict",2,7,0,79,0,209,0,2336,0,5440,15874,0.85
+"Learned commander, learned groups, 50% strict",2,8,0,92,0,204,0,2336,0,5616,15874,0.43
+"Learned commander, learned groups, 50% strict",2,9,0,86,0,274,0,2336,0,5429,15874,0.92
+"Learned commander, learned groups, 50% strict",2,10,0,99,0,175,0,2336,0,5452,15874,0.74
+"Learned commander, learned groups, 50% strict",3,1,0,110,0,263,0,1318,0,4746,15874,1.15
+"Learned commander, learned groups, 50% strict",3,2,0,117,0,187,0,1188,0,4593,15874,0.8
+"Learned commander, learned groups, 50% strict",3,3,0,87,0,254,0,1143,0,4646,15874,0.78
+"Learned commander, learned groups, 50% strict",3,4,0,97,0,246,0,1372,0,4861,15874,0.75
+"Learned commander, learned groups, 50% strict",3,5,0,126,0,223,0,1226,0,4441,15874,1.42
+"Learned commander, learned groups, 50% strict",3,6,0,114,0,228,0,1362,0,4849,15874,1.17
+"Learned commander, learned groups, 50% strict",3,7,0,95,0,263,0,1247,0,4800,15874,0.86
+"Learned commander, learned groups, 50% strict",3,8,0,82,0,239,0,1329,0,4856,15874,1.27
+"Learned commander, learned groups, 50% strict",3,9,0,91,0,245,0,1222,0,4525,15874,0.88
+"Learned commander, learned groups, 50% strict",3,10,0,96,0,189,0,1090,0,4578,15874,0.83
+"Learned commander, learned groups, free",1,1,0,103,0,118,0,773,0,4298,15874,0.24
+"Learned commander, learned groups, free",1,2,0,104,0,240,307,803,557,3415,15874,3.19
+"Learned commander, learned groups, free",1,3,0,104,0,186,214,834,465,3597,15874,2.62
+"Learned commander, learned groups, free",1,4,0,75,0,238,330,750,570,3769,15874,3.23
+"Learned commander, learned groups, free",1,5,0,113,0,259,0,914,147,4148,15874,1.0
+"Learned commander, learned groups, free",1,6,0,71,0,173,93,743,325,3705,15874,1.93
+"Learned commander, learned groups, free",1,7,0,107,0,216,196,973,338,3830,15874,2.28
+"Learned commander, learned groups, free",1,8,0,120,0,285,217,1019,403,3954,15874,2.53
+"Learned commander, learned groups, free",1,9,0,86,0,275,3,961,147,4183,15874,1.05
+"Learned commander, learned groups, free",1,10,0,129,0,195,7,959,40,4348,15874,0.43
+"Learned commander, learned groups, free",2,1,0,102,0,284,1,1074,1,3994,15874,0.79
+"Learned commander, learned groups, free",2,2,0,92,0,306,5,1541,99,4421,15874,1.44
+"Learned commander, learned groups, free",2,3,0,108,0,320,0,1340,0,4321,15874,0.66
+"Learned commander, learned groups, free",2,4,0,122,0,324,4,1236,16,4087,15874,0.79
+"Learned commander, learned groups, free",2,5,0,104,0,311,5,1425,17,4554,15874,0.49
+"Learned commander, learned groups, free",2,6,0,118,0,323,1,1251,9,4162,15874,0.73
+"Learned commander, learned groups, free",2,7,0,128,0,248,0,1182,0,4111,15874,0.73
+"Learned commander, learned groups, free",2,8,0,107,0,299,0,1143,0,4308,15874,0.56
+"Learned commander, learned groups, free",2,9,0,89,0,307,0,1201,0,4322,15874,0.62
+"Learned commander, learned groups, free",2,10,0,107,0,310,0,1292,3,4268,15874,0.64
+"Learned commander, learned groups, free",3,1,0,92,0,309,0,1072,0,4341,15874,0.81
+"Learned commander, learned groups, free",3,2,0,95,0,298,0,1038,0,4206,15874,1.01
+"Learned commander, learned groups, free",3,3,0,128,0,322,0,1085,0,4117,15874,0.64
+"Learned commander, learned groups, free",3,4,0,133,0,284,0,1016,0,4099,15874,0.52
+"Learned commander, learned groups, free",3,5,0,110,0,247,0,1060,0,4141,15874,0.65
+"Learned commander, learned groups, free",3,6,0,141,0,141,0,839,0,4063,15874,0.25
+"Learned commander, learned groups, free",3,7,0,122,0,305,0,1186,0,4364,15874,0.85
+"Learned commander, learned groups, free",3,8,0,95,0,270,0,729,0,4012,15874,0.27
+"Learned commander, learned groups, free",3,9,0,98,0,278,0,1082,0,4350,15874,0.56
+"Learned commander, learned groups, free",3,10,0,104,0,321,0,972,0,4231,15874,0.68
+"Learned commander, strict groups",1,1,0,97,0,42,0,1295,0,4430,15874,2.8
+"Learned commander, strict groups",1,2,0,74,0,94,0,1360,0,4650,15874,3.41
+"Learned commander, strict groups",1,3,0,101,0,107,0,1285,0,4585,15874,2.11
+"Learned commander, strict groups",1,4,0,53,0,59,0,1365,0,4462,15874,3.26
+"Learned commander, strict groups",1,5,0,32,0,79,0,1276,0,4619,15874,2.41
+"Learned commander, strict groups",1,6,0,103,0,40,0,1066,0,4328,15874,2.32
+"Learned commander, strict groups",1,7,0,73,0,56,0,1236,0,4575,15874,2.3
+"Learned commander, strict groups",1,8,0,49,0,75,0,1356,0,4619,15874,3.22
+"Learned commander, strict groups",1,9,0,51,0,31,7,1357,7,4617,15874,3.76
+"Learned commander, strict groups",1,10,0,88,0,34,0,1366,19,4561,15874,4.62
+"Learned commander, strict groups",2,1,0,37,0,34,0,2328,45,5494,15874,2.35
+"Learned commander, strict groups",2,2,1,53,14,69,568,790,782,3818,15874,4.97
+"Learned commander, strict groups",2,3,0,65,0,110,0,2308,46,5232,15874,3.13
+"Learned commander, strict groups",2,4,0,52,0,98,231,1065,267,4093,15874,4.07
+"Learned commander, strict groups",2,5,8,16,1,22,365,753,459,4127,15874,3.13
+"Learned commander, strict groups",2,6,1,14,1,17,682,667,904,3832,15874,5.64
+"Learned commander, strict groups",2,7,0,23,0,41,0,2328,170,5112,15874,3.22
+"Learned commander, strict groups",2,8,0,21,0,19,0,1534,39,4918,15874,1.9
+"Learned commander, strict groups",2,9,1,19,0,36,115,1171,179,4313,15874,3.79
+"Learned commander, strict groups",2,10,0,25,0,120,0,2316,260,5162,15874,2.46
+"Learned commander, strict groups",3,1,0,93,0,84,0,1323,0,4646,15874,2.9
+"Learned commander, strict groups",3,2,0,60,0,31,1,1294,2,4521,15874,3.36
+"Learned commander, strict groups",3,3,0,64,0,28,0,1309,0,4536,15874,3.48
+"Learned commander, strict groups",3,4,0,81,0,100,0,1131,0,4426,15874,2.19
+"Learned commander, strict groups",3,5,0,79,0,134,0,1307,0,4444,15874,3.13
+"Learned commander, strict groups",3,6,0,102,0,70,0,1185,0,4323,15874,2.25
+"Learned commander, strict groups",3,7,0,68,0,70,0,1261,0,4640,15874,2.04
+"Learned commander, strict groups",3,8,0,82,0,80,0,1261,0,4413,15874,3.05
+"Learned commander, strict groups",3,9,0,101,0,123,0,1150,0,4123,15874,2.78
+"Learned commander, strict groups",3,10,0,65,0,50,0,1286,0,4634,15874,3.13
+"Attack at tick 35, strict groups",,1,1,33,0,53,588,1730,921,4469,15874,5.15
+"Attack at tick 35, strict groups",,2,0,30,0,36,0,2336,322,5400,15874,2.39
+"Attack at tick 35, strict groups",,3,0,55,1,87,557,1779,1060,4515,15874,6.31
+"Attack at tick 35, strict groups",,4,1,41,1,74,769,1536,1217,4436,15874,6.07
+"Attack at tick 35, strict groups",,5,0,31,0,39,0,2336,241,5440,15874,1.74
+"Attack at tick 35, strict groups",,6,0,25,0,89,528,1807,850,4836,15874,4.85
+"Attack at tick 35, strict groups",,7,1,6,0,5,141,2194,464,5232,15874,3.51
+"Attack at tick 35, strict groups",,8,0,25,0,10,0,2336,270,5509,15874,2.53
+"Attack at tick 35, strict groups",,9,0,73,0,90,644,1684,1081,4497,15874,6.2
+"Attack at tick 35, strict groups",,10,0,23,1,94,562,1767,953,4745,15874,4.8
+"Attack at tick 35, strict groups",,1,0,27,0,66,555,1780,931,4925,15874,4.69
+"Attack at tick 35, strict groups",,2,0,23,0,54,20,2298,450,5338,15874,4.17
+"Attack at tick 35, strict groups",,3,0,14,0,7,118,1765,456,4841,15874,3.84
+"Attack at tick 35, strict groups",,4,0,49,0,47,0,2336,263,5439,15874,2.32
+"Attack at tick 35, strict groups",,5,7,8,7,66,1178,996,1597,3820,15874,6.33
+"Attack at tick 35, strict groups",,6,0,11,0,38,1,2322,330,5486,15874,2.97
+"Attack at tick 35, strict groups",,7,0,52,1,42,218,2118,546,4851,15874,4.42
+"Attack at tick 35, strict groups",,8,1,54,0,92,504,1807,959,4639,15874,5.79
+"Attack at tick 35, strict groups",,9,0,32,6,81,826,1310,1265,4132,15874,6.05
+"Attack at tick 35, strict groups",,10,7,94,0,69,544,1791,889,4512,15874,4.43
+"Attack at tick 35, strict groups",,1,0,15,0,13,83,2252,392,5345,15874,3.29
+"Attack at tick 35, strict groups",,2,0,13,0,60,0,2336,352,5419,15874,3.75
+"Attack at tick 35, strict groups",,3,0,49,0,24,0,2336,200,5471,15874,1.73
+"Attack at tick 35, strict groups",,4,0,42,0,87,0,2336,280,5467,15874,2.2
+"Attack at tick 35, strict groups",,5,14,13,4,50,171,2147,569,4828,15874,4.28
+"Attack at tick 35, strict groups",,6,0,62,0,78,49,2287,499,5019,15874,5.43
+"Attack at tick 35, strict groups",,7,0,59,0,186,0,2336,252,5432,15874,1.93
+"Attack at tick 35, strict groups",,8,0,48,0,46,14,2299,372,5336,15874,3.77
+"Attack at tick 35, strict groups",,9,0,13,0,9,0,2336,361,5467,15874,3.59
+"Attack at tick 35, strict groups",,10,0,49,0,119,513,1821,912,4838,15874,5.49
+"Attack when threatened, strict groups",,1,0,93,0,88,1,2335,287,5666,15874,4.18
+"Attack when threatened, strict groups",,2,0,17,0,7,471,1799,1087,4523,15874,7.42
+"Attack when threatened, strict groups",,3,0,35,0,22,1,2332,371,5523,15874,4.94
+"Attack when threatened, strict groups",,4,0,66,0,61,0,2330,232,5471,15874,3.94
+"Attack when threatened, strict groups",,5,0,71,0,111,0,2203,184,5591,15874,4.91
+"Attack when threatened, strict groups",,6,7,0,16,0,1321,399,2089,3003,15874,8.56
+"Attack when threatened, strict groups",,7,0,40,0,27,0,2192,36,5638,15874,3.63
+"Attack when threatened, strict groups",,8,0,25,0,13,7,2329,513,5316,15874,5.81
+"Attack when threatened, strict groups",,9,0,2,1,12,775,1532,1264,4433,15874,6.86
+"Attack when threatened, strict groups",,10,21,0,10,0,1265,613,1892,3362,15874,7.77
+"Attack when threatened, strict groups",,1,0,65,0,116,0,2329,0,5854,15874,3.33
+"Attack when threatened, strict groups",,2,0,91,0,77,0,2336,151,5614,15874,4.7
+"Attack when threatened, strict groups",,3,2,56,0,33,60,2276,655,5175,15874,6.08
+"Attack when threatened, strict groups",,4,0,31,0,34,7,2321,69,5629,15874,4.38
+"Attack when threatened, strict groups",,5,6,11,1,9,257,2062,740,5046,15874,5.88
+"Attack when threatened, strict groups",,6,0,51,0,44,0,2334,0,5809,15874,3.23
+"Attack when threatened, strict groups",,7,0,20,0,18,16,2320,386,5322,15874,4.87
+"Attack when threatened, strict groups",,8,0,76,0,90,0,2290,0,5938,15874,2.98
+"Attack when threatened, strict groups",,9,0,34,0,3,0,2326,349,5537,15874,5.38
+"Attack when threatened, strict groups",,10,0,16,0,17,6,2330,446,5157,15874,5.15
+"Attack when threatened, strict groups",,1,0,73,0,17,1,2322,352,5595,15874,5.29
+"Attack when threatened, strict groups",,2,0,6,0,4,357,1964,731,4933,15874,5.21
+"Attack when threatened, strict groups",,3,12,6,2,9,153,2181,622,5170,15874,6.06
+"Attack when threatened, strict groups",,4,0,11,0,9,296,1993,848,4920,15874,6.56
+"Attack when threatened, strict groups",,5,0,36,0,15,0,2336,284,5408,15874,4.5
+"Attack when threatened, strict groups",,6,0,84,0,153,0,2330,0,5857,15874,3.15
+"Attack when threatened, strict groups",,7,0,42,0,95,0,2331,212,5623,15874,3.91
+"Attack when threatened, strict groups",,8,0,15,0,21,136,2197,558,5146,15874,4.88
+"Attack when threatened, strict groups",,9,2,13,4,3,415,1906,923,4901,15874,6.62
+"Attack when threatened, strict groups",,10,4,18,2,4,610,1706,1188,4589,15874,7.25
+"No commander, learned groups",1,1,0,121,0,268,11,1219,90,4206,15874,1.02
+"No commander, learned groups",1,2,0,96,0,156,0,976,91,4259,15874,0.87
+"No commander, learned groups",1,3,0,108,0,294,0,1015,0,4340,15874,0.38
+"No commander, learned groups",1,4,0,107,0,294,0,945,69,4173,15874,0.68
+"No commander, learned groups",1,5,0,94,0,310,19,1042,118,4211,15874,1.0
+"No commander, learned groups",1,6,0,108,0,308,166,774,443,3641,15874,2.56
+"No commander, learned groups",1,7,0,88,0,268,18,880,105,4176,15874,0.91
+"No commander, learned groups",1,8,0,110,0,315,91,947,286,3772,15874,1.82
+"No commander, learned groups",1,9,0,104,0,320,44,973,194,4041,15874,1.27
+"No commander, learned groups",1,10,0,117,0,318,161,950,413,3503,15874,2.5
+"No commander, learned groups",2,1,143,215,268,325,1403,0,2970,441,15874,12.8
+"No commander, learned groups",2,2,78,190,4,350,1358,58,2629,709,15874,11.97
+"No commander, learned groups",2,3,0,172,0,344,308,1154,589,3114,15874,10.25
+"No commander, learned groups",2,4,41,195,0,325,1343,59,2540,855,15874,11.75
+"No commander, learned groups",2,5,0,188,0,345,311,1179,784,2969,15874,11.18
+"No commander, learned groups",2,6,96,190,2,325,1467,17,2762,776,15874,12.59
+"No commander, learned groups",2,7,90,190,0,350,1468,1,2910,652,15874,13.21
+"No commander, learned groups",2,8,47,190,1,325,1417,109,2661,944,15874,12.23
+"No commander, learned groups",2,9,104,195,4,325,1567,12,3021,722,15874,13.52
+"No commander, learned groups",2,10,0,177,0,345,19,1481,208,3603,15874,10.35
+"No commander, learned groups",3,1,0,94,0,288,0,1012,0,4147,15874,0.66
+"No commander, learned groups",3,2,0,133,0,323,0,745,0,3895,15874,0.37
+"No commander, learned groups",3,3,0,123,0,342,0,972,0,3697,15874,0.69
+"No commander, learned groups",3,4,0,114,0,222,0,822,0,3977,15874,0.31
+"No commander, learned groups",3,5,0,113,0,273,0,755,0,3943,15874,0.27
+"No commander, learned groups",3,6,0,122,0,323,0,1009,0,3919,15874,0.87
+"No commander, learned groups",3,7,0,103,0,297,0,858,0,4056,15874,0.28
+"No commander, learned groups",3,8,0,87,0,327,0,835,0,3822,15874,0.39
+"No commander, learned groups",3,9,0,122,0,268,0,814,0,3896,15874,0.22
+"No commander, learned groups",3,10,0,87,0,321,0,1010,0,4324,15874,0.8
+"Hold, strict groups",,1,147,215,295,349,1459,0,3116,356,15874,13.09
+"Hold, strict groups",,2,150,215,242,343,1532,0,3338,347,15874,13.65
+"Hold, strict groups",,3,142,215,248,344,1527,0,3310,360,15874,13.98
+"Hold, strict groups",,4,142,215,290,348,1474,0,3150,338,15874,13.2
+"Hold, strict groups",,5,145,215,258,340,1539,0,3307,348,15874,13.67
+"Hold, strict groups",,6,141,215,281,347,1509,0,3250,362,15874,13.54
+"Hold, strict groups",,7,147,215,248,345,1549,0,3341,360,15874,13.94
+"Hold, strict groups",,8,137,214,247,345,1550,0,3347,379,15874,13.66
+"Hold, strict groups",,9,143,215,253,346,1514,0,3242,369,15874,13.49
+"Hold, strict groups",,10,154,215,261,347,1471,0,3209,337,15874,13.74
+"Hold, strict groups",,1,148,215,292,343,1480,0,3116,347,15874,13.15
+"Hold, strict groups",,2,148,215,287,349,1440,0,3042,367,15874,12.7
+"Hold, strict groups",,3,151,215,242,342,1588,0,3381,369,15874,13.96
+"Hold, strict groups",,4,144,215,295,345,1450,0,3120,359,15874,12.88
+"Hold, strict groups",,5,151,215,284,346,1475,0,3062,348,15874,12.63
+"Hold, strict groups",,6,148,215,295,346,1441,0,2977,345,15874,12.36
+"Hold, strict groups",,7,140,215,258,346,1531,0,3174,351,15874,13.31
+"Hold, strict groups",,8,153,215,290,343,1413,0,3089,369,15874,13.1
+"Hold, strict groups",,9,154,215,310,349,1397,0,2958,345,15874,12.43
+"Hold, strict groups",,10,146,215,262,344,1505,0,3224,350,15874,12.99
+"Hold, strict groups",,1,144,215,285,346,1454,0,3120,348,15874,12.72
+"Hold, strict groups",,2,142,215,292,347,1431,0,3036,363,15874,12.34
+"Hold, strict groups",,3,145,215,235,339,1548,0,3302,360,15874,13.87
+"Hold, strict groups",,4,150,215,287,349,1450,0,3101,345,15874,13.25
+"Hold, strict groups",,5,145,215,292,348,1424,0,3067,359,15874,13.03
+"Hold, strict groups",,6,149,215,291,349,1394,0,2946,371,15874,12.04
+"Hold, strict groups",,7,140,215,243,349,1532,0,3336,370,15874,14.21
+"Hold, strict groups",,8,146,215,240,341,1513,0,3335,368,15874,14.33
+"Hold, strict groups",,9,145,215,266,348,1478,0,3234,350,15874,13.64
+"Hold, strict groups",,10,138,215,270,345,1535,0,3271,350,15874,13.43
+"Random commander, random groups",,1,0,126,0,210,322,862,595,3939,15874,5.3
+"Random commander, random groups",,2,0,105,0,261,174,1095,413,3957,15874,4.01
+"Random commander, random groups",,3,0,119,0,197,9,1266,198,4538,15874,3.61
+"Random commander, random groups",,4,0,119,0,205,10,1101,191,4501,15874,3.49
+"Random commander, random groups",,5,0,124,0,185,111,931,284,4280,15874,3.08
+"Random commander, random groups",,6,0,112,0,210,257,913,556,4096,15874,4.36
+"Random commander, random groups",,7,0,93,0,287,283,878,497,3996,15874,4.24
+"Random commander, random groups",,8,0,128,0,228,335,1029,622,4134,15874,6.45
+"Random commander, random groups",,9,0,122,0,182,377,840,655,4107,15874,4.69
+"Random commander, random groups",,10,0,114,0,211,127,1127,369,4434,15874,4.46
+"Random commander, random groups",,1,0,93,0,243,177,1208,482,4343,15874,4.73
+"Random commander, random groups",,2,0,128,0,249,52,1287,255,4335,15874,3.72
+"Random commander, random groups",,3,0,127,0,217,408,903,670,3848,15874,5.42
+"Random commander, random groups",,4,0,115,0,231,18,1235,95,4734,15874,3.16
+"Random commander, random groups",,5,0,98,0,262,162,1093,416,4273,15874,3.87
+"Random commander, random groups",,6,0,110,0,236,4,1052,174,4382,15874,3.01
+"Random commander, random groups",,7,0,112,0,246,75,1108,184,4484,15874,3.51
+"Random commander, random groups",,8,0,82,0,206,44,998,211,4306,15874,3.06
+"Random commander, random groups",,9,0,100,0,239,320,1057,615,4236,15874,5.22
+"Random commander, random groups",,10,0,100,0,261,256,742,559,3733,15874,4.33
+"Random commander, random groups",,1,0,118,0,239,8,1381,172,4637,15874,3.27
+"Random commander, random groups",,2,0,104,0,196,125,1080,373,4342,15874,4.02
+"Random commander, random groups",,3,0,110,0,223,357,743,661,3722,15874,5.11
+"Random commander, random groups",,4,0,114,0,221,244,873,482,4095,15874,4.55
+"Random commander, random groups",,5,0,102,0,199,55,846,261,3971,15874,2.67
+"Random commander, random groups",,6,0,64,0,309,9,1156,199,4105,15874,3.3
+"Random commander, random groups",,7,0,123,0,139,360,868,664,4122,15874,5.37
+"Random commander, random groups",,8,0,82,0,215,129,1195,345,4272,15874,4.07
+"Random commander, random groups",,9,0,73,0,98,373,647,636,3882,15874,4.63
+"Random commander, random groups",,10,0,121,0,223,44,936,289,4055,15874,3.24
+"Random commander, strict groups",,1,0,31,0,32,293,1410,655,4562,15874,6.33
+"Random commander, strict groups",,2,0,58,0,65,130,1479,478,4140,15874,4.98
+"Random commander, strict groups",,3,0,107,0,33,0,1518,7,4733,15874,2.45
+"Random commander, strict groups",,4,0,61,0,37,70,1366,317,4601,15874,4.09
+"Random commander, strict groups",,5,0,60,0,62,0,1691,198,4795,15874,4.76
+"Random commander, strict groups",,6,0,123,0,76,233,1543,404,4785,15874,5.54
+"Random commander, strict groups",,7,0,90,0,38,0,1660,12,5037,15874,2.75
+"Random commander, strict groups",,8,0,72,0,108,0,1911,9,5257,15874,2.5
+"Random commander, strict groups",,9,0,54,0,37,0,2045,265,5406,15874,4.19
+"Random commander, strict groups",,10,2,15,0,13,312,1925,685,4966,15874,4.73
+"Random commander, strict groups",,1,0,20,0,18,9,1225,38,4263,15874,2.83
+"Random commander, strict groups",,2,0,38,0,41,17,1509,28,4787,15874,2.5
+"Random commander, strict groups",,3,0,42,0,107,0,1519,3,4873,15874,2.5
+"Random commander, strict groups",,4,0,51,0,54,0,1054,0,4173,15874,1.14
+"Random commander, strict groups",,5,0,15,0,36,0,1625,11,4938,15874,1.36
+"Random commander, strict groups",,6,23,10,11,8,990,423,1376,3545,15874,7.28
+"Random commander, strict groups",,7,0,45,0,9,254,1541,354,4736,15874,3.91
+"Random commander, strict groups",,8,0,32,0,27,0,1612,10,4764,15874,2.6
+"Random commander, strict groups",,9,0,85,0,87,0,1913,179,5294,15874,4.22
+"Random commander, strict groups",,10,0,31,0,39,129,1196,468,4078,15874,6.83
+"Random commander, strict groups",,1,0,14,0,31,27,1414,279,4503,15874,4.03
+"Random commander, strict groups",,2,0,64,0,98,0,1528,0,4769,15874,2.08
+"Random commander, strict groups",,3,0,46,0,58,0,1729,8,5216,15874,2.12
+"Random commander, strict groups",,4,0,61,0,54,27,1393,67,4701,15874,2.92
+"Random commander, strict groups",,5,0,126,0,160,0,1579,87,4890,15874,3.93
+"Random commander, strict groups",,6,0,51,0,50,8,1788,226,5128,15874,4.11
+"Random commander, strict groups",,7,0,140,0,155,0,2193,38,5717,15874,3.45
+"Random commander, strict groups",,8,0,68,0,51,21,1766,311,4701,15874,4.2
+"Random commander, strict groups",,9,0,88,0,48,0,1980,8,5468,15874,2.74
+"Random commander, strict groups",,10,0,23,0,22,0,2037,247,5217,15874,3.54
+"No commander, random groups",,1,0,106,0,247,336,889,596,3864,15874,4.87
+"No commander, random groups",,2,0,87,0,222,151,1040,443,4025,15874,4.35
+"No commander, random groups",,3,0,122,0,200,150,1180,431,4377,15874,4.89
+"No commander, random groups",,4,0,82,0,267,54,1190,311,4441,15874,3.48
+"No commander, random groups",,5,0,101,0,191,346,765,650,4080,15874,5.05
+"No commander, random groups",,6,0,135,0,251,0,1288,152,4653,15874,3.19
+"No commander, random groups",,7,0,102,0,263,57,1063,268,4209,15874,3.44
+"No commander, random groups",,8,0,129,0,231,318,898,609,3964,15874,4.58
+"No commander, random groups",,9,0,80,0,259,92,1104,303,4194,15874,4.2
+"No commander, random groups",,10,0,84,0,243,61,1010,242,4429,15874,3.38
+"No commander, random groups",,1,0,126,0,220,185,1011,447,4355,15874,4.7
+"No commander, random groups",,2,0,118,0,133,439,702,731,3797,15874,5.84
+"No commander, random groups",,3,0,125,0,213,203,893,477,4160,15874,3.93
+"No commander, random groups",,4,0,98,0,239,22,1121,202,4372,15874,3.04
+"No commander, random groups",,5,0,121,0,102,782,409,1091,3337,15874,6.63
+"No commander, random groups",,6,0,86,0,235,126,999,422,4096,15874,4.09
+"No commander, random groups",,7,0,136,0,148,202,920,442,4113,15874,4.31
+"No commander, random groups",,8,0,87,0,192,137,837,398,4164,15874,3.59
+"No commander, random groups",,9,0,133,0,187,314,848,616,4068,15874,5.66
+"No commander, random groups",,10,0,133,0,248,185,1063,419,4086,15874,4.16
+"No commander, random groups",,1,0,124,0,217,84,1230,359,4478,15874,4.4
+"No commander, random groups",,2,0,98,0,179,116,997,400,4332,15874,3.71
+"No commander, random groups",,3,0,112,0,242,141,986,379,4245,15874,3.56
+"No commander, random groups",,4,0,121,0,255,8,1241,112,4453,15874,3.28
+"No commander, random groups",,5,0,89,0,233,196,957,445,4041,15874,4.46
+"No commander, random groups",,6,0,105,0,220,267,790,548,3712,15874,4.64
+"No commander, random groups",,7,0,90,0,250,129,851,349,3975,15874,3.19
+"No commander, random groups",,8,0,148,0,223,363,873,599,4083,15874,5.18
+"No commander, random groups",,9,0,96,0,236,245,877,529,4107,15874,4.48
+"No commander, random groups",,10,0,85,0,270,117,885,331,4119,15874,3.46
+"Attack at tick 35, original unit scripts",,1,2,0,0,63,1331,64,2216,3723,15874,10.55
+"Attack at tick 35, original unit scripts",,2,3,5,0,95,1147,252,1753,4193,15874,9.74
+"Attack at tick 35, original unit scripts",,3,5,1,6,4,1419,37,2578,3434,15874,11.33
+"Attack at tick 35, original unit scripts",,4,7,0,0,10,1363,9,2249,3587,15874,10.44
+"Attack at tick 35, original unit scripts",,5,47,0,17,0,1470,7,2711,3368,15874,11.74
+"Attack at tick 35, original unit scripts",,6,0,12,0,67,1193,234,1871,4132,15874,9.77
+"Attack at tick 35, original unit scripts",,1,0,19,1,26,1172,229,2130,3798,15874,10.39
+"Attack at tick 35, original unit scripts",,2,2,22,0,35,1168,281,1898,4111,15874,10.05
+"Attack at tick 35, original unit scripts",,3,0,3,0,5,1267,103,2126,3832,15874,10.18
+"Attack at tick 35, original unit scripts",,4,0,0,1,22,1330,61,2188,3669,15874,10.35
+"Attack at tick 35, original unit scripts",,5,2,10,0,56,1146,245,1915,4011,15874,9.92
+"Attack at tick 35, original unit scripts",,6,6,0,11,3,1440,22,2568,3448,15874,11.44
+"Attack when threatened, original unit scripts",,1,0,14,0,98,992,301,1395,4259,15874,8.72
+"Attack when threatened, original unit scripts",,2,0,3,0,74,1118,200,1676,3930,15874,9.54
+"Attack when threatened, original unit scripts",,3,0,30,0,150,772,603,1085,4602,15874,8.14
+"Attack when threatened, original unit scripts",,4,0,15,0,127,894,429,1259,4398,15874,8.36
+"Attack when threatened, original unit scripts",,5,0,1,0,71,1208,119,1885,3900,15874,10.33
+"Attack when threatened, original unit scripts",,6,0,10,0,83,1078,311,1586,4173,15874,9.63
+"Attack when threatened, original unit scripts",,1,0,0,0,68,1151,117,1684,3860,15874,9.47
+"Attack when threatened, original unit scripts",,2,2,7,0,115,973,334,1403,4132,15874,8.79
+"Attack when threatened, original unit scripts",,3,0,18,0,86,1045,397,1454,4317,15874,8.9
+"Attack when threatened, original unit scripts",,4,0,6,0,121,872,391,1291,4211,15874,8.23
+"Attack when threatened, original unit scripts",,5,0,11,0,121,920,441,1310,4361,15874,8.83
+"Attack when threatened, original unit scripts",,6,0,19,0,87,1045,322,1530,4046,15874,9.43
+"Hold, original unit scripts",,1,152,209,248,335,1512,0,3111,2233,15874,13.16
+"Hold, original unit scripts",,2,146,206,257,328,1532,0,3243,2171,15874,13.2
+"Hold, original unit scripts",,3,146,203,261,307,1505,0,3249,2143,15874,13.5
+"Hold, original unit scripts",,4,139,210,261,323,1453,0,3115,2234,15874,13.59
+"Hold, original unit scripts",,5,149,204,282,334,1399,0,2950,2234,15874,12.41
+"Hold, original unit scripts",,6,155,206,274,346,1360,0,2849,2242,15874,12.25
+"Hold, original unit scripts",,1,143,209,276,330,1441,0,3013,2228,15874,12.71
+"Hold, original unit scripts",,2,154,203,272,348,1450,0,3029,2225,15874,12.8
+"Hold, original unit scripts",,3,140,204,230,333,1481,0,3151,2233,15874,13.57
+"Hold, original unit scripts",,4,137,210,245,345,1461,0,3067,2200,15874,12.96
+"Hold, original unit scripts",,5,148,201,252,334,1482,0,3181,2256,15874,13.44
+"Hold, original unit scripts",,6,150,206,260,340,1489,0,3197,2186,15874,12.88
