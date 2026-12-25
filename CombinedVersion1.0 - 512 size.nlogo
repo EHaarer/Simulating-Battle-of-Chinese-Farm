@@ -50,6 +50,8 @@ globals [
   israel-state
   israel-order
   israel-road-ticks
+  egypt-orders-given   ;; this battle's [situation order supplied-ticks farm-ground], for learning from whole battles
+  israel-orders-given
   squad-side
   israeli-farm-ground  ;; looked up once per tick, because ground changes hands after all units move
   tirtur-line          ;; the patches on each road
@@ -132,6 +134,8 @@ to setup
   set q-tables-egyptian []
   set group-counter 0
   set battle-over? false
+  set egypt-orders-given []
+  set israel-orders-given []
   set egypt-attacking? false
   set strategic-locations []
 
@@ -245,8 +249,8 @@ end
 ;; - "attack at tick 35": attacks after a fixed time, whatever Israel does
 ;; - "attack when threatened": attacks while Israel holds 25 or more bridgehead patches
 ;; - "block the roads": every group goes to one of the two roads and stays on it
-;; - "commander": a learning commander gives a new order every 10 ticks
-;; - "random commander": gives a random order every 10 ticks, for comparison
+;; - "commander": a learning commander gives a new order every commander-turn ticks
+;; - "random commander": gives a random order every commander-turn ticks, for comparison
 ;; - "no commander": no orders, so groups are on their own
 to update-egypt-plan
   if egypt-plan = "hold" [ set egypt-order 0 ]
@@ -258,7 +262,7 @@ to update-egypt-plan
   ]
   if egypt-plan = "block the roads" [ set egypt-order 3 ]
   if egypt-plan = "no commander" [ set egypt-order 4 ]
-  if (egypt-plan = "commander" or egypt-plan = "random commander") and ticks mod 10 = 0 [ commander-decides ]
+  if (egypt-plan = "commander" or egypt-plan = "random commander") and ticks mod commander-turn = 0 [ commander-decides ]
   set egypt-attacking? (egypt-order = 2)
 end
 
@@ -702,7 +706,7 @@ to go
   set open-to-israel bridgehead-zone with [ captured-by != "israeli" ]
   set open-to-egypt bridgehead-zone with [ captured-by != "egyptian" ]
   update-egypt-plan
-  if israel-mode != "class rules" and ticks mod 10 = 0 [ israel-commander-decides ]
+  if israel-mode != "class rules" and ticks mod commander-turn = 0 [ israel-commander-decides ]
   if group-mode != "scripts" or israel-mode != "class rules" [ squads-decide ]
 
   ;; All units act in one random order, so neither side always shoots first
@@ -1784,7 +1788,7 @@ end
 
 ;------------------------------------------------
 ; TWO-LAYER LEARNING
-;   Commander: every 10 ticks, picks an order for the whole army.
+;   Commander: every commander-turn ticks, picks an order for the whole army.
 ;   Squads: every 5 ticks, pick an action, or follow the order.
 ;   The commander is rewarded for keeping Israel's bridgehead unsupplied, or for
 ;   limiting the farm ground Israel holds (see commander-goal). Squads are
@@ -1854,22 +1858,23 @@ end
 
 to commander-decides
   let s commander-situation
-  if ticks > 0 [ commander-learns max item s commander-q ]
+  if ticks > 0 and learn-from = "each order" [ commander-learns max item s commander-q ]
   set commander-state s
   set commander-ground israeli-farm-count
   set commander-road-ticks road-open-ticks
   set egypt-order ifelse-value (egypt-plan = "random commander" or (learn-commander? and side-learning? "egyptian" and random-float 1 < exploration))
     [ random 4 ]
     [ best-index item s commander-q ]
+  set egypt-orders-given lput (list s egypt-order road-open-ticks israeli-farm-count) egypt-orders-given
 end
 
 ;; Reward since the last order, depending on commander-goal:
-;; - "roads": minus the share of a 10-tick turn in which Israel had a supplied bridgehead
+;; - "roads": minus the share of a turn in which Israel had a supplied bridgehead
 ;; - "farm": percent of the farm that Israel lost (or minus what it gained)
 to commander-learns [future]
   if not learn-commander? or not side-learning? "egyptian" [ stop ]
   let r ifelse-value (commander-goal = "roads")
-    [ (commander-road-ticks - road-open-ticks) / 10 ]
+    [ (commander-road-ticks - road-open-ticks) / commander-turn ]
     [ (commander-ground - israeli-farm-count) / count chinese-farm-patches * 100 ]
   let q item egypt-order item commander-state commander-q
   let new-q q + 0.1 * (r + 0.95 * future - q)
@@ -1882,17 +1887,18 @@ end
 ;; 2 clear Egyptian units off the roads. Rewarded for the time its bridgehead is supplied.
 to israel-commander-decides
   let s commander-situation
-  if ticks > 0 [ israel-commander-learns max item s israel-commander-q ]
+  if ticks > 0 and learn-from = "each order" [ israel-commander-learns max item s israel-commander-q ]
   set israel-state s
   set israel-road-ticks road-open-ticks
   set israel-order ifelse-value (israel-mode = "random" or (learn-commander? and side-learning? "israeli" and random-float 1 < exploration))
     [ random 3 ]
     [ best-index item s israel-commander-q ]
+  set israel-orders-given lput (list s israel-order road-open-ticks israeli-farm-count) israel-orders-given
 end
 
 to israel-commander-learns [future]
   if not learn-commander? or not side-learning? "israeli" [ stop ]
-  let r (road-open-ticks - israel-road-ticks) / 10
+  let r (road-open-ticks - israel-road-ticks) / commander-turn
   let row item israel-state israel-commander-q
   let q item israel-order row
   set israel-commander-q replace-item israel-state israel-commander-q
@@ -1901,6 +1907,35 @@ end
 
 to-report road-blockers
   report turtles with [ team = "egyptian" and (tirtur-distance <= 10 or akavish-distance <= 10) ]
+end
+
+;; At the end of a practice battle.
+;; - "each order": the last order gets its reward
+;; - "whole battle" (Monte Carlo): every order is scored on all that happened from then to the end
+to commanders-finish
+  if learn-from = "each order" [
+    if egypt-plan = "commander" or egypt-plan = "random commander" [ commander-learns 0 ]
+    if israel-mode != "class rules" [ israel-commander-learns 0 ]
+    stop
+  ]
+  if not learn-commander? [ stop ]
+  if side-learning? "egyptian" [
+    foreach egypt-orders-given [ given ->
+      let result ifelse-value (commander-goal = "roads")
+        [ (item 2 given - road-open-ticks) / 100 ]
+        [ (item 3 given - israeli-farm-count) / count chinese-farm-patches * 100 ]
+      set commander-q score-order commander-q item 0 given item 1 given result ]
+  ]
+  if side-learning? "israeli" [
+    foreach israel-orders-given [ given ->
+      set israel-commander-q score-order israel-commander-q item 0 given item 1 given ((road-open-ticks - item 2 given) / 100) ]
+  ]
+end
+
+to-report score-order [table s a result]
+  let row item s table
+  let q item a row
+  report replace-item s table (replace-item a row (q + 0.2 * (result - q)))
 end
 
 ;; ---- Squads ----
@@ -2087,8 +2122,7 @@ to practise-from [n start]
     setup
     repeat 200 [ go ]
     set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
-    if egypt-plan = "commander" or egypt-plan = "random commander" [ commander-learns 0 ]
-    if israel-mode != "class rules" [ israel-commander-learns 0 ]
+    commanders-finish
     print (word "Practice " (i + 1) " Israel holds " israeli-farm-count " Egypt units " count turtles with [team = "egyptian"] " Israel units " count turtles with [team = "israeli"] " supplied ticks " road-open-ticks)
   ]
   set exploration 0
@@ -2537,7 +2571,7 @@ israeli-accuracy
 0
 100
 50.0
-0.5
+0.1
 1
 %
 HORIZONTAL
@@ -2552,7 +2586,7 @@ egyptian-accuracy
 0
 100
 50.0
-0.5
+0.1
 1
 %
 HORIZONTAL
@@ -2621,6 +2655,31 @@ ditch-cover
 1
 %
 HORIZONTAL
+
+SLIDER
+25
+1080
+220
+1113
+commander-turn
+commander-turn
+5
+100
+10.0
+5
+1
+ticks
+HORIZONTAL
+
+CHOOSER
+25
+1120
+220
+1165
+learn-from
+learn-from
+"each order" "whole battle"
+0
 
 CHOOSER
 25
