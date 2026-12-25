@@ -25,7 +25,6 @@ globals [
   e-alpha
   e-gamma
   e-epsilon
-  kill-prob
   group-counter
   chinese-farm-center
   strategic-locations
@@ -78,6 +77,8 @@ turtles-own [
   last-state      ;; For death penalty updates
   last-action     ;; For death penalty updates
   squad           ;; Egyptian group of about 25 that decides together
+  post            ;; where an Egyptian unit started, for the hold order
+  post-ground     ;; farm patches within 15 of its post
 ]
 
 ;------------------------------------------------
@@ -110,7 +111,6 @@ to setup
   set e-alpha 0.8
   set e-gamma 0.4
   set e-epsilon 0.5
-  set kill-prob 0.5
   set q-tables-israeli []
   set q-tables-egyptian []
   set group-counter 0
@@ -206,6 +206,7 @@ to setup
   setup-units
   setup-fortified-lines
   setup-mines
+  if starting-forces = "historical" [ setup-historical-forces ]
   setup-roads
   setup-squads
 
@@ -243,6 +244,8 @@ to update-egypt-plan
 end
 
 to spawn-reinforcements
+  ;; Israel's brigade was only built back up on the evening of 16 October, after the 200 ticks end
+  if starting-forces = "historical" [ stop ]
   if ticks = reinforcement-tick [
     ;; Israeli reinforcements
     create-israeli-tanks 40 [  ; 20 new tanks
@@ -552,6 +555,51 @@ end
 ; Setup Israeli Units, Fortifications, Mines, etc.
 ; (unchanged from the second file)
 ;------------------------------------------------
+;; The night of 15 to 16 October 1973: 200 ticks is about 24 hours, from 4 pm.
+;; - Israel: Reshef's brigade, 97 tanks, in the class model's two starting areas.
+;; - Egypt: 136 tanks. The 14th Armoured Brigade (39 tanks) and half the infantry hold
+;;   the Tirtur-Lexicon crossroads by the farm. The rest (97 tanks) is further north.
+;; Infantry numbers are the class model's, because one soldier here is not one man.
+to setup-historical-forces
+  ask turtles [ die ]
+  set group-counter 0
+  historical-group "israeli" "tank" 57 300 300 15
+  historical-group "israeli" "tank" 40 250 250 15
+  historical-group "israeli" "infantry" 250 300 300 15
+  historical-group "israeli" "infantry" 100 250 250 15
+  historical-group "egyptian" "tank" 39 215 292 15
+  historical-group "egyptian" "infantry" 150 215 292 15
+  historical-group "egyptian" "tank" 66 205 365 15
+  historical-group "egyptian" "tank" 31 195 365 15
+  historical-group "egyptian" "infantry" 150 215 375 15
+end
+
+to historical-group [side kind n x y spread]
+  ;; Israeli units form groups of 5, as in setup-units
+  let step-size ifelse-value (side = "israeli") [ 5 ] [ n ]
+  let made 0
+  while [ made < n ] [
+    let cluster-x x - spread + random (2 * spread + 1)
+    let cluster-y y - spread + random (2 * spread + 1)
+    create-turtles min (list step-size (n - made)) [
+      set breed ifelse-value (kind = "infantry") [ infantry ] [ ifelse-value (side = "israeli") [ israeli-tanks ] [ egyptian-tanks ] ]
+      set group-id group-counter
+      set team side
+      set shape ifelse-value (kind = "infantry") [ "person" ] [ ifelse-value (side = "israeli") [ "circle" ] [ "triangle" ] ]
+      set color ifelse-value (side = "israeli") [ ifelse-value (kind = "infantry") [ 0 ] [ 135 ] ] [ ifelse-value (kind = "infantry") [ 15 ] [ 25 ] ]
+      ifelse side = "israeli" [ setxy cluster-x cluster-y ] [
+        ;; Egyptians don't start on their own mines
+        move-to one-of patches with [ abs (pxcor - x) <= spread and abs (pycor - y) <= spread and not mine? ]
+      ]
+      set state (list xcor ycor)
+      set action ifelse-value (side = "israeli") [ "" ] [ "hold-position" ]
+      if side = "egyptian" [ set size 1.5 ]
+    ]
+    set made made + step-size
+    set group-counter group-counter + 1
+  ]
+end
+
 to setup-units
   ;; Israeli Tanks: 5 groups of 5
   repeat 15 [
@@ -1582,11 +1630,11 @@ end
 ;;   never mark a fortified patch as captured.
 ;; - An Egyptian unit shooting from a fortified patch is twice as accurate.
 to-report hit-chance [shooter]
-  let chance kill-prob
+  let chance (ifelse-value ([team] of shooter = "israeli") [ israeli-accuracy ] [ egyptian-accuracy ]) / 100
   let holder [captured-by] of patch-here
   let own-fort? team = "egyptian" and [fortified?] of patch-here and holder != "israeli"
   if [is-strategic] of patch-here and (holder = team or own-fort?) [
-    set chance max (list 0.1 (chance * (1 - [defensive-bonus] of patch-here)))
+    set chance chance * (1 - [defensive-bonus] of patch-here)
   ]
   if [team] of shooter = "egyptian" and [fortified?] of ([patch-here] of shooter) [
     set chance min (list 1 (chance * 2))
@@ -1728,6 +1776,10 @@ to setup-squads
     ask turtles [ set squad -1 ]
   ]
   let newcomers turtles with [ team = "egyptian" and squad = -1 ]
+  ask newcomers [
+    set post patch-here
+    set post-ground chinese-farm-patches with [ distance [post] of myself <= 15 ]
+  ]
   foreach remove-duplicates sort [group-id] of newcomers [ g ->
     let members sort newcomers with [ group-id = g ]
     let n max (list 1 round (length members / 25))
@@ -1853,8 +1905,12 @@ end
 ;; One squad member moves up to speed patches, then shoots at everyone in range
 to squad-member-act [speed shooting-range]
   let a item squad squad-action
-  if a = -1 [ set a item egypt-order [0 2 4 0] ]
+  if a = -1 [ set a item egypt-order [5 2 4 0] ]
   let target nobody
+  if a = 5 [  ;; hold: retake ground lost within 15 patches of the post, otherwise return to it
+    set target min-one-of post-ground with [ captured-by = "israeli" ] [ distance myself ]
+    if target = nobody [ set target post ]
+  ]
   if a = 1 [
     set target min-one-of turtles with [ team = "israeli" ] [ distance myself ]
     if target != nobody and distance target <= shooting-range [ set target nobody ]
@@ -2129,7 +2185,7 @@ end
 to setup-mines
   ask patches with [ terrain-type = "chinese-farm" ] [
     if pycor < 350 and pxcor < 325 [
-      if random-float 1 < 0.03 [  ;; 4% chance for patches below y=50
+      if random-float 100 < mine-share [
         set mine? true
         set pcolor red
       ]
@@ -2301,6 +2357,61 @@ unit-learning?
 0
 1
 -1000
+
+CHOOSER
+25
+720
+220
+765
+starting-forces
+starting-forces
+"class" "historical"
+0
+
+SLIDER
+25
+775
+220
+808
+israeli-accuracy
+israeli-accuracy
+0
+100
+50.0
+0.5
+1
+%
+HORIZONTAL
+
+SLIDER
+25
+815
+220
+848
+egyptian-accuracy
+egyptian-accuracy
+0
+100
+50.0
+0.5
+1
+%
+HORIZONTAL
+
+SLIDER
+25
+855
+220
+888
+mine-share
+mine-share
+0
+10
+3.0
+0.1
+1
+%
+HORIZONTAL
 
 CHOOSER
 25
