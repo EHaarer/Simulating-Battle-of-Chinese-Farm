@@ -34,6 +34,8 @@ globals [
   israeli-reinforcements-spawned?
   egyptian-reinforcements-spawned?
   reinforcement-tick
+  israeli-farm-count   ;; farm patches held by each side, counted once per tick
+  egyptian-farm-count
 ]
 
 breed [israeli-tanks israeli-tank]
@@ -574,6 +576,10 @@ to setup-units
 end
 
 to go
+  ;; Count once per tick instead of once per unit (used in compute-reward)
+  set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
+  set egyptian-farm-count count chinese-farm-patches with [captured-by = "egyptian"]
+
   ask israeli-tanks [ q-learn-move-israeli ]
   ask egyptian-tanks [ q-learn-move-egyptian ]
   ask infantry with [team = "israeli"] [ q-learn-move-israeli-infantry ]
@@ -608,7 +614,7 @@ to q-learn-move-israeli
   ]
 
   ;; Check for nearby strategic locations
-  let nearby-strategic-patches strategic-locations in-radius 200
+  let nearby-strategic-patches strategic-locations with [distance myself <= 200]
   ifelse any? nearby-strategic-patches and random-float 1 < 0.7 [
     ;; If strategic locations are nearby, move toward the closest one
     let target min-one-of nearby-strategic-patches [distance myself]
@@ -695,7 +701,7 @@ to q-learn-move-egyptian
     if (not is-list? defense-center) or (defense-center = 0) [
       set defense-center (list xcor ycor)
     ]
-    let strategic-israeli-captured strategic-locations with [captured-by = "israeli"] in-radius 200
+    let strategic-israeli-captured strategic-locations with [(captured-by = "israeli") and distance myself <= 200]
     ifelse any? strategic-israeli-captured [
       ;;show (word "Egyptian tank " who " detected captured strategic location!")
       set action "surround"
@@ -731,7 +737,7 @@ to q-learn-move-egyptian
   ]
 
   ; Regular movement for Egyptian tanks
-  let strategic-targets strategic-locations with [captured-by = "israeli" or captured-by = "none"] in-radius 200
+  let strategic-targets strategic-locations with [(captured-by = "israeli" or captured-by = "none") and distance myself <= 200]
   ifelse any? strategic-targets and random-float 1 < 0.8 [
     let target min-one-of strategic-targets [distance myself]
     if target != nobody [
@@ -834,7 +840,7 @@ to q-learn-move-israeli-infantry
   let oldy ycor
 
   ;; Check for nearby strategic locations
-  let nearby-strategic-patches strategic-locations in-radius 200
+  let nearby-strategic-patches strategic-locations with [distance myself <= 200]
   ifelse any? nearby-strategic-patches and random-float 1 < 0.7 [
     let target min-one-of nearby-strategic-patches [distance myself]
     if target != nobody [
@@ -893,7 +899,7 @@ to q-learn-move-egyptian-infantry
     if (not is-list? defense-center) or (defense-center = 0) [
       set defense-center (list xcor ycor)
     ]
-    let strategic-israeli-captured strategic-locations with [captured-by = "israeli"] in-radius 200
+    let strategic-israeli-captured strategic-locations with [(captured-by = "israeli") and distance myself <= 200]
     ifelse any? strategic-israeli-captured [
       ;;show (word "Egyptian infantry " who " detected captured strategic location!")
       set action "surround"
@@ -923,7 +929,7 @@ to q-learn-move-egyptian-infantry
     ]
   ]
 
-  let strategic-targets strategic-locations with [captured-by = "israeli" or captured-by = "none"] in-radius 200
+  let strategic-targets strategic-locations with [(captured-by = "israeli" or captured-by = "none") and distance myself <= 200]
   ifelse any? strategic-targets and random-float 1 < 0.8 [
     let target min-one-of strategic-targets [distance myself]
     if target != nobody [
@@ -1206,7 +1212,7 @@ to-report compute-reward [s s2]
     ]
     let nearby-enemies count turtles with [team = "egyptian"] in-radius 3
     set r r + (nearby-enemies * 20)
-    let israeli-control count chinese-farm-patches with [captured-by = "israeli"]
+    let israeli-control israeli-farm-count
     let control-pct (israeli-control / count chinese-farm-patches) * 100
     set r r + (control-pct / 10)
   ]
@@ -1221,7 +1227,7 @@ to-report compute-reward [s s2]
     ]
     let nearby-enemies count turtles with [team = "israeli"] in-radius 3
     set r r + (nearby-enemies * 25)
-    let egyptian-control count chinese-farm-patches with [captured-by = "egyptian"]
+    let egyptian-control egyptian-farm-count
     let control-pct (egyptian-control / count chinese-farm-patches) * 100
     set r r + (control-pct / 5)
     if [fortified?] of patch newx newy [
@@ -1250,7 +1256,7 @@ to update-q-table-israeli [s a r s2]
     ;; Add a bonus that grows over time
     set new-q new-q + (ticks * 50)
     ;; And if the unit is not actually in the bridgehead zone, apply a penalty
-    if not member? patch-here bridgehead-zone [
+    if not [bridgehead?] of patch-here [
       set new-q new-q - 1000
     ]
   ]
@@ -1352,7 +1358,7 @@ to reinforce-chinese-farm
   ;; --- Egyptian Tanks ---
   ask egyptian-tanks [
     if ticks >= bridgehead-attack [
-      ifelse any? bridgehead-zone with [ captured-by != "egyptian" ] in-radius 100 [
+      ifelse any? bridgehead-zone with [ captured-by != "egyptian" and distance myself <= 100 ] [
         let target min-one-of bridgehead-zone with [ captured-by != "egyptian" ] [ distance myself ]
         if target != nobody [
           face target
@@ -1407,7 +1413,7 @@ to reinforce-chinese-farm
   ;; --- Egyptian Infantry ---
   ask infantry with [ team = "egyptian" ] [
     if ticks >= bridgehead-attack [
-      ifelse any? bridgehead-zone with [ captured-by != "egyptian" ] in-radius 100 [
+      ifelse any? bridgehead-zone with [ captured-by != "egyptian" and distance myself <= 100 ] [
         let target min-one-of bridgehead-zone with [ captured-by != "egyptian" ] [ distance myself ]
         if target != nobody [
           face target
@@ -1443,7 +1449,7 @@ to reinforce-chinese-farm
           fd 1.25
         ]
       ] [
-        let captured-patches patches in-radius 100 with [ terrain-type = "chinese-farm" and captured-by = "israeli" ]
+        let captured-patches chinese-farm-patches with [ captured-by = "israeli" and distance myself <= 100 ]
         ifelse any? captured-patches [
   face min-one-of captured-patches [ distance myself ]
   fd 1.5
@@ -1457,11 +1463,11 @@ to reinforce-chinese-farm
 
   ask turtles with [ team = "israeli" ] [
   ;; Priority 1: Defend bridgehead if owned and under threat (after tick 50)
-  if ticks >= bridgehead-defend and member? patch-here bridgehead-zone and [captured-by] of patch-here = "israeli" [
+  if ticks >= bridgehead-defend and [bridgehead?] of patch-here and [captured-by] of patch-here = "israeli" [
     let egyptian-threat turtles with [
       team = "egyptian" and
       distance myself < 50 and  ;; Threat radius
-      member? patch-here bridgehead-zone
+      [bridgehead?] of patch-here
     ]
     if any? egyptian-threat [
       let threat min-one-of egyptian-threat [distance myself]
@@ -1473,15 +1479,14 @@ to reinforce-chinese-farm
 
   ;; Priority 2: Capture strategic locations (original logic)
   let target-strategic (
-  patches with [
+  bridgehead-zone with [
     captured-by = "none" and
-    is-strategic and
-    member? self bridgehead-zone  ;; Correct way to check if patch is in bridgehead-zone
+    is-strategic
   ]
 )
 
   ;; Only proceed if not currently defending bridgehead
-  if (count turtles with [team = "egyptian" and member? patch-here bridgehead-zone] = 0) or ticks < 30 [
+  if (count turtles with [team = "egyptian" and [bridgehead?] of patch-here] = 0) or ticks < 30 [
     if any? target-strategic in-radius 100 [
       let target min-one-of target-strategic [ distance myself ]
       if target != nobody and random-float 1 < 0.7 [
