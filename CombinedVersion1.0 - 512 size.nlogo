@@ -1,3 +1,5 @@
+extensions [ table ]
+
 ;; =====================
 ;; COMBINED CODE (512 x 512, patch-size 2)
 ;; =====================
@@ -1184,16 +1186,8 @@ to-report choose-action-egyptian [s]
 end
 
 to-report q-value-israeli-group [g s a]
-  let qtable get-q-table-israeli g
-  let entry filter [x -> (item 0 x = s and item 1 x = a)] qtable
-  if empty? entry [
-    ifelse a = "protect bridgehead" [
-      report 100000  ;; high initial value for protect bridgehead
-    ][
-      report 0
-    ]
-  ]
-  report last first entry
+  ;; high initial value for protect bridgehead
+  report table:get-or-default (get-q-table-israeli g) (list s a) (ifelse-value (a = "protect bridgehead") [ 100000 ] [ 0 ])
 end
 
 to-report q-value-egyptian-group [g s a]
@@ -1233,12 +1227,6 @@ to-report max-arg-group [s g side]
     ]
   ]
   report best-option
-end
-
-to-report q-value-israeli [s a]
-  let entry filter [x -> (item 0 x = s and item 1 x = a)] q-tables-israeli
-  if empty? entry [ report 0 ]
-  report last first entry
 end
 
 to-report q-value-egyptian [s a]
@@ -1350,7 +1338,7 @@ to-report compute-reward [s s2]
         set r r + (100 * [strategic-value] of patch newx newy)
       ]
     ]
-    let nearby-enemies count turtles with [team = "egyptian"] in-radius 3
+    let nearby-enemies count (turtles in-radius 3) with [team = "egyptian"]
     set r r + (nearby-enemies * 20)
     let israeli-control israeli-farm-count
     let control-pct (israeli-control / count chinese-farm-patches) * 100
@@ -1365,7 +1353,7 @@ to-report compute-reward [s s2]
         set r r + (75 * [strategic-value] of patch newx newy)
       ]
     ]
-    let nearby-enemies count turtles with [team = "israeli"] in-radius 3
+    let nearby-enemies count (turtles in-radius 3) with [team = "israeli"]
     set r r + (nearby-enemies * 25)
     let egyptian-control egyptian-farm-count
     let control-pct (egyptian-control / count chinese-farm-patches) * 100
@@ -1406,9 +1394,7 @@ to update-q-table-israeli [s a r s2]
     set new-q new-q * 1.25
   ]
 
-  let qtable get-q-table-israeli g
-  let new-table update-q-entry qtable s a new-q
-  set-q-table-israeli g new-table
+  table:put (get-q-table-israeli g) (list s a) new-q
 end
 
 to update-q-table-egyptian [s a r s2]
@@ -1699,18 +1685,13 @@ end
 
 to ensure-q-table-israeli [g]
   while [g >= length q-tables-israeli] [
-    set q-tables-israeli lput [] q-tables-israeli
+    set q-tables-israeli lput table:make q-tables-israeli  ;; keyed by [position action]
   ]
 end
 
 to-report get-q-table-israeli [g]
   ensure-q-table-israeli g
   report item g q-tables-israeli
-end
-
-to set-q-table-israeli [g new-table]
-  ensure-q-table-israeli g
-  set q-tables-israeli replace-item g q-tables-israeli new-table
 end
 
 to ensure-q-table-egyptian [g]
