@@ -171,6 +171,7 @@ to setup
   ;;    New: (202,458), (208,358), (265,221)
   ;; ------------------------------------------------------------
   setup-strategic-locations
+  setup-patch-properties  ;; gives strategic locations their defence bonus
 
   ;; Define the bridgehead zone (unchanged)
   setup-bridgehead-zone
@@ -661,10 +662,10 @@ to q-learn-move-israeli
 
   ; Attack nearby Egyptian enemy units and apply death penalty if they are hit
   ask egyptian-tanks in-radius 2 [
-    if random-float 1 < kill-prob [ penalize-death ]
+    if random-float 1 < hit-chance myself [ penalize-death ]
   ]
   ask infantry with [team = "egyptian"] in-radius 2 [
-    if random-float 1 < kill-prob [ penalize-death ]
+    if random-float 1 < hit-chance myself [ penalize-death ]
   ]
 
   let s2 (list xcor ycor)
@@ -802,13 +803,13 @@ to q-learn-move-egyptian
 
   let kills 0
   ask israeli-tanks in-radius 2 [
-    if random-float 1 < kill-prob [
+    if random-float 1 < hit-chance myself [
       penalize-death
       set kills kills + 1
     ]
   ]
   ask infantry with [team = "israeli"] in-radius 2 [
-    if random-float 1 < kill-prob [
+    if random-float 1 < hit-chance myself [
       penalize-death
       set kills kills + 1
     ]
@@ -864,7 +865,7 @@ to q-learn-move-israeli-infantry
   ; Attack nearby Egyptian infantry with death penalty applied
   ;; Range 3 matches Egyptian infantry (was 10)
   ask infantry with [team = "egyptian"] in-radius 3 [
-    if random-float 1 < kill-prob [ penalize-death ]
+    if random-float 1 < hit-chance myself [ penalize-death ]
   ]
 
   let s2 (list xcor ycor)
@@ -995,13 +996,13 @@ to q-learn-move-egyptian-infantry
 
   let kills 0
   ask israeli-tanks in-radius 3 [
-    if random-float 1 < kill-prob [
+    if random-float 1 < hit-chance myself [
       penalize-death
       set kills kills + 1
     ]
   ]
   ask infantry with [team = "israeli"] in-radius 3 [
-    if random-float 1 < kill-prob [
+    if random-float 1 < hit-chance myself [
       penalize-death
       set kills kills + 1
     ]
@@ -1140,7 +1141,7 @@ to execute-action [a]
       let long-attack-range 6
       if distance target <= long-attack-range [
         face target
-        if random-float 1 < kill-prob [ ask target [ die ] ]
+        if random-float 1 < [hit-chance myself] of target [ ask target [ die ] ]
       ]
       if distance target > long-attack-range [
         set heading towards target
@@ -1166,7 +1167,7 @@ to execute-action [a]
     fd 1.5
     if any? turtles with [ team = "israeli" ] in-radius 3 [
       ask turtles with [ team = "israeli" ] in-radius 3 [
-        if random-float 1 < kill-prob [ penalize-death ]
+        if random-float 1 < hit-chance myself [ penalize-death ]
       ]
     ]
   ]
@@ -1514,59 +1515,22 @@ to reinforce-chinese-farm
 ]
 end
 
-; Enhanced shooting function that considers strategic location defensive bonuses
-to check-shooting
-  ask infantry [
-    let targets infantry in-radius 3 with [team != [team] of myself]
-    if any? targets [
-      show (word "Infantry " who " is shooting enemy infantry!")
-    ]
-    ask targets [
-      ; Adjust kill probability based on defensive bonus if target is on strategic location
-      let effective-kill-prob kill-prob
-      if [is-strategic] of patch-here and [captured-by] of patch-here = team [
-        set effective-kill-prob kill-prob * (1 - [defensive-bonus] of patch-here)
-        if effective-kill-prob < 0.1 [set effective-kill-prob 0.1]  ; Minimum 10% chance
-      ]
-      if random-float 1 < effective-kill-prob [die]
-    ]
+;; Chance that shooter hits this unit (called by the unit being shot at).
+;; - A unit on a strategic location its own side holds is harder to hit. The forts
+;;   there count as Egyptian until Israel captures them, because Egyptian units
+;;   never mark a fortified patch as captured.
+;; - An Egyptian unit shooting from a fortified patch is twice as accurate.
+to-report hit-chance [shooter]
+  let chance kill-prob
+  let holder [captured-by] of patch-here
+  let own-fort? team = "egyptian" and [fortified?] of patch-here and holder != "israeli"
+  if [is-strategic] of patch-here and (holder = team or own-fort?) [
+    set chance max (list 0.1 (chance * (1 - [defensive-bonus] of patch-here)))
   ]
-
-  ask israeli-tanks [
-    let targets turtles in-radius 5 with [team = "egyptian"]
-    if any? targets [
-      show (word "Israeli tank " who " is shooting Egyptian units!")
-    ]
-    ask targets [
-      ; Adjust kill probability based on defensive bonus if target is on strategic location
-      let effective-kill-prob kill-prob
-      if [is-strategic] of patch-here and [captured-by] of patch-here = team [
-        set effective-kill-prob kill-prob * (1 - [defensive-bonus] of patch-here)
-        if effective-kill-prob < 0.1 [set effective-kill-prob 0.1]  ; Minimum 10% chance
-      ]
-      if random-float 1 < effective-kill-prob [die]
-    ]
+  if [team] of shooter = "egyptian" and [fortified?] of ([patch-here] of shooter) [
+    set chance min (list 1 (chance * 2))
   ]
-
-  ask egyptian-tanks [
-  let targets turtles in-radius 5 with [team = "israeli"]
-  if any? targets [
-    show (word "Egyptian tank " who " is shooting Israeli units!")
-  ]
-  ask targets [
-    let effective-kill-prob kill-prob
-    if [is-strategic] of patch-here and [captured-by] of patch-here = team [
-      set effective-kill-prob kill-prob * (1 - [defensive-bonus] of patch-here)
-      if effective-kill-prob < 0.1 [ set effective-kill-prob 0.1 ]
-    ]
-    ;; NEW: If the shooter is on a fortified patch, double the accuracy.
-    if [fortified?] of patch-here [
-      set effective-kill-prob effective-kill-prob * 2
-      if effective-kill-prob > 1 [ set effective-kill-prob 1 ]
-    ]
-    if random-float 1 < effective-kill-prob [ die ]
-  ]
-]
+  report chance
 end
 
 ; NEW: Add a function to initialize the strategic values and defensive bonuses
