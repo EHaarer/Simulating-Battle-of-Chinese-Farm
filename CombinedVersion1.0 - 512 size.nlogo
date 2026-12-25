@@ -51,6 +51,10 @@ globals [
   israel-order
   israel-road-ticks
   squad-side
+  israeli-farm-ground  ;; looked up once per tick, because ground changes hands after all units move
+  open-to-israel
+  open-to-egypt
+  israeli-mine-losses  ;; Israeli tanks lost to mines so far
   squad-count          ;; the lists below hold one entry per squad
   squad-action squad-state squad-x squad-y squad-ground squad-size squad-kills
 ]
@@ -688,6 +692,9 @@ to go
   ;; Count once per tick instead of once per unit (used in compute-reward)
   set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
   set egyptian-farm-count count chinese-farm-patches with [captured-by = "egyptian"]
+  set israeli-farm-ground chinese-farm-patches with [ captured-by = "israeli" ]
+  set open-to-israel bridgehead-zone with [ captured-by != "israeli" ]
+  set open-to-egypt bridgehead-zone with [ captured-by != "egyptian" ]
   update-egypt-plan
   if israel-mode != "class rules" and ticks mod 10 = 0 [ israel-commander-decides ]
   if group-mode != "scripts" or israel-mode != "class rules" [ squads-decide ]
@@ -1594,14 +1601,13 @@ to reinforce-chinese-farm
   ]
 )
 
+  ;; Egyptian units in the bridgehead, looked up once because only Israeli units move below
+  let egyptians-inside turtles with [ team = "egyptian" and [bridgehead?] of patch-here ]
+
   ask turtles with [ team = "israeli" and israel-mode = "class rules" ] [
   ;; Priority 1: Defend bridgehead if owned and under threat (after tick 50)
   if ticks >= bridgehead-defend and [bridgehead?] of patch-here and [captured-by] of patch-here = "israeli" [
-    let egyptian-threat turtles with [
-      team = "egyptian" and
-      distance myself < 50 and  ;; Threat radius
-      [bridgehead?] of patch-here
-    ]
+    let egyptian-threat egyptians-inside with [ distance myself < 50 ]  ;; Threat radius
     if any? egyptian-threat [
       let threat min-one-of egyptian-threat [distance myself]
       face threat
@@ -1612,7 +1618,7 @@ to reinforce-chinese-farm
 
   ;; Priority 2: Capture strategic locations (original logic)
   ;; Only proceed if not currently defending bridgehead
-  if (count turtles with [team = "egyptian" and [bridgehead?] of patch-here] = 0) or ticks < 30 [
+  if (not any? egyptians-inside) or ticks < 30 [
     if any? target-strategic with [distance myself <= 100] [
       let target min-one-of target-strategic [ distance myself ]
       if target != nobody and random-float 1 < 0.7 [
@@ -1990,9 +1996,9 @@ to squad-member-act [speed shooting-range]
     set target min-one-of turtles with [ team = "israeli" ] [ distance myself ]
     if target != nobody and distance target <= shooting-range [ set target nobody ]
   ]
-  if a = 2 [ set target min-one-of chinese-farm-patches with [ captured-by = "israeli" ] [ distance myself ] ]
+  if a = 2 [ set target min-one-of israeli-farm-ground [ distance myself ] ]
   if a = 3 [ set target min-one-of strategic-locations [ distance myself ] ]
-  if a = 4 [ set target min-one-of bridgehead-zone with [ captured-by != "egyptian" ] [ distance myself ] ]
+  if a = 4 [ set target min-one-of open-to-egypt [ distance myself ] ]
   if target != nobody and distance target > 0 [
     face target
     fd min (list speed distance target)
@@ -2022,7 +2028,7 @@ to israeli-squad-member-act [speed shooting-range]
     if target = nobody [ set a 2 ]
   ]
   if (a = 1 or a = 5) and target != nobody and distance target <= shooting-range [ set target nobody ]
-  if a = 2 [ set target min-one-of bridgehead-zone with [ captured-by != "israeli" ] [ distance myself ] ]
+  if a = 2 [ set target min-one-of open-to-israel [ distance myself ] ]
   if a = 3 [ set target post ]
   if target != nobody and distance target > 0 [
     face target
@@ -2041,8 +2047,13 @@ end
 ;; ---- Practice ----
 ;; Fight n battles of 200 ticks. Exploration falls steadily from 100% to 10%.
 to practise [n]
+  practise-from n 1
+end
+
+;; The same, with a lower starting exploration, to refine what is already learned
+to practise-from [n start]
   foreach range n [ i ->
-    set exploration 1 - 0.9 * i / max (list 1 (n - 1))
+    set exploration start - (start - 0.1) * i / max (list 1 (n - 1))
     setup
     repeat 200 [ go ]
     set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
@@ -2309,6 +2320,7 @@ end
 to check-landmines
   ask turtles [
     if [mine?] of patch-here [
+      if breed = israeli-tanks [ set israeli-mine-losses israeli-mine-losses + 1 ]
       ;; Turtle touches a mine: remove the mine first, then kill the turtle.
       ;; penalize-death ends in "die", so nothing placed after it would run.
       ;; Remove the mine after triggering and reset the patch color.
