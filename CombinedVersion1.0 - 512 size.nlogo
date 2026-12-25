@@ -37,6 +37,7 @@ globals [
   israeli-farm-count   ;; farm patches held by each side, counted once per tick
   egyptian-farm-count
   battle-over?
+  egypt-attacking?     ;; true while Egypt is ordered to attack the bridgehead (see egypt-plan)
 ]
 
 breed [israeli-tanks israeli-tank]
@@ -95,6 +96,7 @@ to setup
   set q-tables-egyptian []
   set group-counter 0
   set battle-over? false
+  set egypt-attacking? false
   set strategic-locations []
 
   ;; -------------------------------------------------------
@@ -198,6 +200,18 @@ to setup
   show (word "Number of bridgehad patches assigned: " bridgehead-patches)
 end
 
+
+;; The egypt-plan chooser sets how rigid Egypt is:
+;; - "hold": never attacks the bridgehead, only retakes ground lost within 15 patches
+;; - "attack at tick 35": attacks after a fixed time, whatever Israel does
+;; - "attack when threatened": attacks while Israel holds 25 or more bridgehead patches
+to update-egypt-plan
+  if egypt-plan = "hold" [ set egypt-attacking? false ]
+  if egypt-plan = "attack at tick 35" [ set egypt-attacking? ticks >= bridgehead-attack ]
+  if egypt-plan = "attack when threatened" [
+    set egypt-attacking? (count bridgehead-zone with [captured-by = "israeli"]) >= 25
+  ]
+end
 
 to spawn-reinforcements
   if ticks = reinforcement-tick [
@@ -580,6 +594,7 @@ end
 
 to go
   if battle-over? [ stop ]
+  update-egypt-plan
 
   ;; Count once per tick instead of once per unit (used in compute-reward)
   set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
@@ -1076,7 +1091,7 @@ end
 to-report max-arg-group [s g side]
   let actions []
   if side = "egyptian" [
-    ifelse ticks < bridgehead-attack [
+    ifelse not egypt-attacking? [
       set actions ["move-north" "move-south" "move-east" "move-west" "defend" "surround"]
     ][
     set actions ["move-north" "move-south" "move-east" "move-west" "defend" "surround" "stop bridgehead"]
@@ -1341,7 +1356,7 @@ to capture-chinese-farm
       ask patch-here [
         if terrain-type = "chinese-farm" [
           if not fortified? [
-            if ticks >= bridgehead-attack and member? self bridgehead-zone [
+            if member? self bridgehead-zone [
               set captured-by "egyptian"
               set pcolor turquoise ;; Egyptian bridgehead color stays turquoise
               set control-time 0
@@ -1367,7 +1382,7 @@ end
 to reinforce-chinese-farm
   ;; --- Egyptian Tanks ---
   ask egyptian-tanks [
-    if ticks >= bridgehead-attack [
+    if egypt-attacking? [
       ifelse any? bridgehead-zone with [ captured-by != "egyptian" and distance myself <= 100 ] [
         let target min-one-of bridgehead-zone with [ captured-by != "egyptian" ] [ distance myself ]
         if target != nobody [
@@ -1397,7 +1412,7 @@ to reinforce-chinese-farm
         ]
       ]
     ]
-    if ticks < bridgehead-attack [
+    if not egypt-attacking? [
       ;; Standard behavior before tick 20
       ifelse any? turtles with [ team = "israeli" ] in-radius 10 [
         let target min-one-of turtles with [ team = "israeli" ] [ distance myself ]
@@ -1422,7 +1437,7 @@ to reinforce-chinese-farm
 
   ;; --- Egyptian Infantry ---
   ask infantry with [ team = "egyptian" ] [
-    if ticks >= bridgehead-attack [
+    if egypt-attacking? [
       ifelse any? bridgehead-zone with [ captured-by != "egyptian" and distance myself <= 100 ] [
         let target min-one-of bridgehead-zone with [ captured-by != "egyptian" ] [ distance myself ]
         if target != nobody [
@@ -1450,7 +1465,7 @@ to reinforce-chinese-farm
         ]
       ]
     ]
-    if ticks < bridgehead-attack [
+    if not egypt-attacking? [
       ;; Standard behavior before tick 20
       ifelse any? turtles with [ team = "israeli" ] in-radius 7 [
         let target min-one-of turtles with [ team = "israeli" ] [ distance myself ]
@@ -1459,7 +1474,8 @@ to reinforce-chinese-farm
           fd 1.25
         ]
       ] [
-        let captured-patches chinese-farm-patches with [ captured-by = "israeli" and distance myself <= 100 ]
+        let counterattack-range ifelse-value (egypt-plan = "hold") [ 15 ] [ 100 ]
+        let captured-patches chinese-farm-patches with [ captured-by = "israeli" and distance myself <= counterattack-range ]
         ifelse any? captured-patches [
   face min-one-of captured-patches [ distance myself ]
   fd 1.5
@@ -1914,6 +1930,16 @@ NIL
 NIL
 NIL
 NIL
+1
+
+CHOOSER
+100
+98
+320
+143
+egypt-plan
+egypt-plan
+"hold" "attack at tick 35" "attack when threatened"
 1
 
 PLOT
