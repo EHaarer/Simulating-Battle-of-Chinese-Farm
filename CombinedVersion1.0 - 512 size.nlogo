@@ -36,6 +36,7 @@ globals [
   reinforcement-tick
   israeli-farm-count   ;; farm patches held by each side, counted once per tick
   egyptian-farm-count
+  battle-over?
 ]
 
 breed [israeli-tanks israeli-tank]
@@ -93,6 +94,7 @@ to setup
   set q-tables-israeli []
   set q-tables-egyptian []
   set group-counter 0
+  set battle-over? false
   set strategic-locations []
 
   ;; -------------------------------------------------------
@@ -577,6 +579,8 @@ to setup-units
 end
 
 to go
+  if battle-over? [ stop ]
+
   ;; Count once per tick instead of once per unit (used in compute-reward)
   set israeli-farm-count count chinese-farm-patches with [captured-by = "israeli"]
   set egyptian-farm-count count chinese-farm-patches with [captured-by = "egyptian"]
@@ -1721,10 +1725,25 @@ to check-win-condition
   ;; Win Condition 1: Total elimination
   if israeli-tank-strength + israeli-inf-strength = 0 [
     show "Egyptian Decisive Victory: All Israeli forces eliminated!"
+    set battle-over? true
     stop
   ]
   if egyptian-tank-strength + egyptian-inf-strength = 0 [
     show "Israeli Decisive Victory: All Egyptian forces eliminated!"
+    set battle-over? true
+    stop
+  ]
+
+  ;; Win Condition 1b: a side with fewer than 10 tanks after tick 100 is beaten
+  if ticks > 100 and (israeli-tank-strength < 10 or egyptian-tank-strength < 10) [
+    ifelse israeli-tank-strength < 10 and egyptian-tank-strength < 10 [
+      show "Draw: Both sides are down to fewer than 10 tanks!"
+    ] [
+      ifelse israeli-tank-strength < 10
+        [ show "Egyptian Victory: Israel has fewer than 10 tanks left!" ]
+        [ show "Israeli Victory: Egypt has fewer than 10 tanks left!" ]
+    ]
+    set battle-over? true
     stop
   ]
 
@@ -1733,20 +1752,24 @@ to check-win-condition
     ;; Israeli Victory Conditions
     if bh-israeli-pct > 0.75 and cf-israeli-pct > 0.5 [
       show "Israeli Major Victory: Secured bridgehead and majority of Chinese Farm!"
+      set battle-over? true
       stop
     ]
     if bh-israeli-pct > 0.9 [
       show "Israeli Bridgehead Victory: Total bridgehead control achieved!"
+      set battle-over? true
       stop
     ]
 
     ;; Egyptian Victory Conditions
     if bh-egyptian-pct > 0.6 and cf-egyptian-pct > 0.4 [
       show "Egyptian Major Victory: Maintained bridgehead and significant farm control!"
+      set battle-over? true
       stop
     ]
     if bh-egyptian-pct > 0.75 and israeli-tank-strength < (0.3 * egyptian-tank-strength) [
       show "Egyptian Attrition Victory: Bridgehead control with enemy forces depleted!"
+      set battle-over? true
       stop
     ]
   ]
@@ -1763,6 +1786,7 @@ to check-win-condition
       if bh-israeli-pct = bh-egyptian-pct [
         show "Draw: Neither side achieved decisive advantage!"
       ]
+      set battle-over? true
       stop
     ]
   ]
