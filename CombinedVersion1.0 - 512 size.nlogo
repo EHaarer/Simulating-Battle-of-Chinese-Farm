@@ -1840,8 +1840,8 @@ end
 to check-landmines
   ask turtles [
     if [mine?] of patch-here [
-      ;; Turtle touches a mine: apply death penalty and kill the turtle.
-      penalize-death
+      ;; Turtle touches a mine: remove the mine first, then kill the turtle.
+      ;; penalize-death ends in "die", so nothing placed after it would run.
       ;; Remove the mine after triggering and reset the patch color.
       ask patch-here [
         set mine? false
@@ -1851,6 +1851,8 @@ to check-landmines
         if terrain-type = "desert-west" [ set pcolor yellow ]
         if is-strategic [ set pcolor violet ]
       ]
+      ;; Apply the death penalty and kill the turtle (must stay last).
+      penalize-death
     ]
   ]
 end
