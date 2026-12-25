@@ -1487,6 +1487,14 @@ to reinforce-chinese-farm
     ]
   ]
 
+  ;; Uncaptured strategic patches in the bridgehead, looked up once for all units
+  let target-strategic (
+  bridgehead-zone with [
+    captured-by = "none" and
+    is-strategic
+  ]
+)
+
   ask turtles with [ team = "israeli" ] [
   ;; Priority 1: Defend bridgehead if owned and under threat (after tick 50)
   if ticks >= bridgehead-defend and [bridgehead?] of patch-here and [captured-by] of patch-here = "israeli" [
@@ -1504,16 +1512,9 @@ to reinforce-chinese-farm
   ]
 
   ;; Priority 2: Capture strategic locations (original logic)
-  let target-strategic (
-  bridgehead-zone with [
-    captured-by = "none" and
-    is-strategic
-  ]
-)
-
   ;; Only proceed if not currently defending bridgehead
   if (count turtles with [team = "egyptian" and [bridgehead?] of patch-here] = 0) or ticks < 30 [
-    if any? target-strategic in-radius 100 [
+    if any? target-strategic with [distance myself <= 100] [
       let target min-one-of target-strategic [ distance myself ]
       if target != nobody and random-float 1 < 0.7 [
         face target
@@ -1613,8 +1614,8 @@ end
 
 to penalize-death
   ;; Use stored last-state and last-action if available, otherwise use current state and action
-  let s (ifelse-value (not (empty? last-state)) [ last-state ] [ (list xcor ycor) ])
-  let a (ifelse-value (last-action != "") [ last-action ] [ action ])
+  let s (ifelse-value (is-list? last-state and not empty? last-state) [ last-state ] [ (list xcor ycor) ])
+  let a (ifelse-value (is-string? last-action and last-action != "") [ last-action ] [ action ])
   let s2 (list xcor ycor)  ;; Next state is current (dead) position
   if team = "israeli" [
     update-q-table-israeli s a -1000 s2
