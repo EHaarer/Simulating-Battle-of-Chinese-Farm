@@ -1,9 +1,48 @@
 # Road results
 
-The first section is the current version: Egypt's crossroads troops are dug in, Egypt has a "block the
-roads" order, and commanders learn from whole battles. The older version is kept below it.
+Newest first. Older versions are kept below, because their settings differ.
 
-## Current version (dug-in troops, block order)
+To rerun the retuned comparison: `python3 experiments/run_experiments.py --netlogo <netlogo-headless.sh> compare`.
+That script is a tidied version of the ones used here, so expect the same picture rather than the same digits.
+
+## Retuned with a learning Israel (current)
+
+Settings: `starting-forces` historical, `israeli-accuracy` 14, `egyptian-accuracy` 2.2, `ditch-cover` 85,
+`mine-share` 0.7, `commander-turn` 50, `learn-from` whole battle, `commander-goal` roads,
+`group-goal` orders, `groups-can-follow?` on. Accuracy was chosen so that a two-layer Israel against an
+Egypt on hold matches the first night.
+
+Share of the battle Israel was supplied (16 to 32 battles per case):
+
+| Egypt | Israel: class rules | Israel: two layers |
+|---|---|---|
+| Hold | 71% | 78% |
+| Two layers, groups always obey | 3% | 74% |
+| Two layers, groups obey half the time | 11% | 75% |
+| Two layers, groups never have to obey | 23% | 75% |
+| Random orders, groups always obey | 23% | 77% |
+| Always block the roads | 0% | 80% |
+
+The two-layer column uses the Israel trained against a learning Egypt. An Israel trained only against an
+Egypt on hold reaches 82% against that Egypt.
+
+Permutation tests on 4 averages per case (smallest possible p is 0.029, uncorrected): hold against
+obedient learned Egypt, p = 0.029 with class-rules Israel and p = 0.34 with two-layer Israel; obedient
+against free groups, p = 0.029 with class-rules Israel and p = 1.0 with two-layer Israel.
+
+First night, two-layer Israel:
+
+| | Real | Egypt on hold, when tuned | Egypt on hold, after retraining | Egypt two layers |
+|---|---|---|---|---|
+| Israeli tanks lost by 4 am, of 97 | 56 | 57 | 53 | 45 |
+| Egyptian tanks lost, of 136 | 62 | 63 | 42 | 136 |
+
+A learning Egypt loses nearly every tank partly because its commander is rewarded only for the roads, not
+for saving its army.
+
+`battles, retuned.csv` has every battle, with the case names explained below. Learned tables end in v4.
+
+## Dug-in troops and the block order (earlier tuning)
 
 Settings: `starting-forces` historical, `israeli-accuracy` 20, `egyptian-accuracy` 1.6, `ditch-cover` 85,
 `mine-share` 0.7, `commander-turn` 50, `learn-from` whole battle, `commander-goal` roads.
@@ -39,10 +78,10 @@ Each half helps on average, but only the two together worked for all four learne
 The battles are in `battles, learning fix.csv`.
 
 Does it help to reward the groups for the road (`group-goal` roads), or to let them choose to follow the
-commander (`groups-can-follow?`)? Both sides got the same change. 24 battles per case, 32 for the current
+commander (`groups-can-follow?`)? Both sides got the same change. 24 battles per case, 32 for the earlier
 version except its first row (24). Share of the battle Israel was supplied:
 
-| Egypt's groups | Current version | Road reward | Can choose to follow | Both |
+| Egypt's groups | Earlier learned version | Road reward | Can choose to follow | Both |
 |---|---|---|---|---|
 | Never have to obey, class-rules Israel | 66% | 67% | 33% | 28% |
 | Obey half the time, class-rules Israel | 31% | 41% | 18% | 23% |
@@ -50,7 +89,7 @@ version except its first row (24). Share of the battle Israel was supplied:
 | Obey half the time, two-layer Israel | 83% | 82% | 76% | 77% |
 | Always obey, two-layer Israel | 75% | 79% | 69% | 73% |
 
-Against the current version only the first row's 33% and 28% differ clearly (p = 0.029 each, uncorrected).
+Against the earlier version only the first row's 33% and 28% differ clearly (p = 0.029 each, uncorrected).
 The battles are in `battles, group reward.csv`; learned tables ending A have the road reward, C the choice
 to follow, B both.
 
