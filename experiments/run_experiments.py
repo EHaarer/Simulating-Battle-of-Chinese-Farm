@@ -6,6 +6,8 @@
 compare   trains 4 learners per side, then fights the main comparison (current settings)
 learners  every pairing of learning speeds, and of openness to change, learning from zero
 tanks     what happens when Egypt's commander is also rewarded for keeping its tanks
+reply     the same reward, but Egypt's commander learns alone against an Israel that no longer changes
+          (run tanks first, into the same --out folder)
 smoke     one 20-tick battle, to check that everything is installed
 
 Needs NetLogo 6.4 and Python 3 (standard library only). It copies the model into --out and never
@@ -232,6 +234,9 @@ def learners(runner):
                 out.writerow([factor, a, b, rep, n, phase.lower(), *numbers])
 
 
+TANK_NAMES = [*METRICS, "holds", "counterattacks", "bridgehead_attacks", "road_blocks"]
+
+
 def tanks(runner):
     """Egypt's groups always obey, so the commander's choices show directly."""
     cares = (0, 0.5, 1, 2)
@@ -251,13 +256,37 @@ def tanks(runner):
                           code=ORDERS)
 
     tables = runner.together([lambda j=j: fight(*j) for j in jobs])
-    names = [*METRICS, "holds", "counterattacks", "bridgehead_attacks", "road_blocks"]
     with open(runner.out / "tanks.csv", "w", newline="") as f:
         out = csv.writer(f)
-        out.writerow(["egypt", "israel", "learner", *names])
+        out.writerow(["egypt", "israel", "learner", *TANK_NAMES])
         for (case, i, *_), table in zip(jobs, tables):
-            for b in battles(table, names):
+            for b in battles(table, TANK_NAMES):
                 out.writerow([*case, i, *b[200].values()])
+
+
+def reply(runner):
+    """Egypt's commander learns from zero, with obedient groups, against each trained Israel frozen."""
+    jobs = [(i, c) for c in (2, 1, 0) for i in LEARNERS]
+    settings = {**EGYPT, **ISRAEL, "obedience": 100}
+
+    def learn_and_fight(i, care):
+        name = f"R{i}_care{care}"
+        runner.procedure(f"train_{name}", {**settings, "tank-care": care}, f"""
+  random-seed {i}54 load-learning {runner.table(f"X{i}")}
+  set commander-q n-values 54 [ [0 0 0 0] ]
+  set learn-commander? true practise 120
+  save-learning {runner.table(name)}""")
+        return runner.run(f"reply_{i}_{care}", settings, f"load-learning {runner.table(name)} setup", reps=8,
+                          metrics={**METRICS, **{f"order_{t}": f"item {t} orders-so-far" for t in range(4)}},
+                          code=ORDERS)
+
+    tables = runner.together([lambda j=j: learn_and_fight(*j) for j in jobs])
+    with open(runner.out / "reply.csv", "w", newline="") as f:
+        out = csv.writer(f)
+        out.writerow(["egypt", "israel", "learner", *TANK_NAMES])
+        for (i, care), table in zip(jobs, tables):
+            for b in battles(table, TANK_NAMES):
+                out.writerow([f"commander alone, tank-care {care}", "learned, frozen", i, *b[200].values()])
 
 
 # How many times Egypt's commander has given each of its four orders in this battle
@@ -275,11 +304,11 @@ def smoke(runner):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("what", choices=["compare", "learners", "tanks", "smoke"])
+    parser.add_argument("what", choices=["compare", "learners", "tanks", "reply", "smoke"])
     parser.add_argument("--netlogo", required=True, help="path to netlogo-headless.sh")
     parser.add_argument("--out", default="experiment output")
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
-    {"compare": compare, "learners": learners, "tanks": tanks, "smoke": smoke}[args.what](
+    {"compare": compare, "learners": learners, "tanks": tanks, "reply": reply, "smoke": smoke}[args.what](
         Runner(args.netlogo, args.out, args.workers))
     sys.exit(0)

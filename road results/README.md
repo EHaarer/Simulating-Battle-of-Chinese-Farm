@@ -5,6 +5,49 @@ Newest first. Older versions are kept below, because their settings differ.
 To rerun the retuned comparison: `python3 experiments/run_experiments.py --netlogo <netlogo-headless.sh> compare`.
 That script is a tidied version of the ones used here, so expect the same picture rather than the same digits.
 
+## Rewarding Egypt's commander for keeping its tanks
+
+Question: can an adaptable Egypt protect both the road and its army? Until now its commander was rewarded only for
+closing the roads. The new `tank-care` setting adds a penalty for lost tanks. At 1, losing all 136 costs as much as
+Israel being supplied for the whole battle. Egypt's groups always obey in these tests, and other settings are the
+retuned ones below. 4 learners and 32 battles per case. Rerun with `run_experiments.py tanks`, then `reply`.
+
+Both sides training against each other as before, and the same Egypt trained against class-rules Israel:
+
+| Egypt | Class rules: supplied | Class rules: Egyptian tanks lost | Two-layer Israel: supplied | Two-layer Israel: Egyptian tanks lost |
+|---|---|---|---|---|
+| Hold | 71% | 28 | 78% | 43 |
+| Learned, `tank-care` 0 | 8% | 131 | 75% | 136 |
+| Learned, `tank-care` 0.5 | 0% | 90 | 70% | 134 |
+| Learned, `tank-care` 1 | 3% | 98 | 76% | 121 |
+| Learned, `tank-care` 2 | 31% | 69 | 73% | 136 |
+
+Against two-layer Israel, always holding would have scored better than what these commanders learned. So the learning
+fell short there. In a second test the commander learned alone from zero for 120 battles, with groups that
+always obey, against the two-layer Israel (from `tank-care` 0) kept frozen:
+
+| Egypt | Supplied | Egyptian tanks lost |
+|---|---|---|
+| Hold | 78% | 43 |
+| Commander alone, `tank-care` 0 | 66% | 135 |
+| Commander alone, `tank-care` 1 | 78% | 52 |
+| Commander alone, `tank-care` 2 | 78% | 42 |
+
+- **Against class-rules Israel, caring a little about tanks helped on both counts.** `tank-care` 0.5 against 0: p = 0.029
+  for both supply and tanks. It still lost far more tanks than holding.
+- **Against two-layer Israel, no Egypt protected both.** A commander that cared about tanks learned to order "hold"
+  all battle: in all 32 test battles at 2, and in 28 of 32 at 1. One that cared only about the road cut supply from 78% to
+  66% (p = 0.029 against hold) and lost its army.
+- Against two-layer Israel, holding all battle cost about 41 tanks. Nearly every battle with any other order in it cost
+  all or almost all of them.
+
+Caveats: p-values are permutation tests on 4 averages per case (0.029 is the smallest possible) and are not corrected.
+Holding is cheap partly because of our own setting: troops in their starting ditches are 85% harder to hit
+(`ditch-cover`), and that protection ends when they leave. Israel's commander has no such tank penalty. The
+frozen Israel could not respond to the new Egypt.
+
+Data: `battles, tank care.csv` and `battles, tank care, commander alone.csv`. Tables: `learned tables/tank care`.
+
 ## Learning speed and willingness to change
 
 Question: can we say Israel won because it learned more flexibly than Egypt?
