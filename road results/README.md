@@ -5,6 +5,49 @@ Newest first. Older versions are kept below, because their settings differ.
 To rerun the retuned comparison: `python3 experiments/run_experiments.py --netlogo <netlogo-headless.sh> compare`.
 That script is a tidied version of the ones used here, so expect the same picture rather than the same digits.
 
+## Learning speed and willingness to change
+
+Question: can we say Israel won because it learned more flexibly than Egypt?
+
+Both sides used two layers and learned at the same time, from zero, for 60 battles. Learning was then
+switched off for 10 test battles. There were 4 repeats of every pairing. Each side's setting applies to both its
+commander and its groups. Slow, medium and fast are 0.25, 1 and 3 times the usual learning rate. Low, medium
+and high willingness to change are exploration rates of 2%, 10% and 30% while learning. Other settings are the
+retuned ones below. Data: `battles, learners.csv`.
+
+Share of the test battles Israel was supplied, by learning speed:
+
+| | Israel slow | Israel medium | Israel fast |
+|---|---|---|---|
+| Egypt slow | 53% | 76% | 76% |
+| Egypt medium | 56% | 73% | 78% |
+| Egypt fast | 61% | 67% | 67% |
+
+By willingness to change:
+
+| | Israel low | Israel medium | Israel high |
+|---|---|---|---|
+| Egypt low | 56% | 56% | 73% |
+| Egypt medium | 68% | 73% | 62% |
+| Egypt high | 64% | 63% | 76% |
+
+- **Israel's learning speed mattered.** Averaged over Egypt's settings, a slow Israel was supplied 57% of the
+  time, medium 72% and fast 73%. Slow against fast: p = 0.010; slow against medium: p = 0.027.
+- **Egypt's learning speed made no clear difference**: 68%, 69% and 65% from slow to fast (slow against fast: p = 0.58).
+- **Willingness to change made no clear difference** for either side (all p above 0.4). Runs vary a lot, so
+  a modest effect could be missed.
+- When both sides had the same speed, Israel was still supplied 64% of the time. When Israel was faster it was
+  76%, and when Egypt was faster 61%.
+
+So a faster-learning Israel does better, but Israel does not need to be the faster learner to keep a road open.
+In every other result in this folder both sides had identical learning settings, so those cannot show that
+Israel learned more flexibly. This test also says nothing about how fast the real armies learned.
+
+The p-values come from permutation tests on one average per run (12 against 12 runs), shuffled within the other
+side's setting. They are not corrected: with 12 comparisons, a correction would lift the smallest to about
+0.12, so treat the speed effect as likely, not proven. A slow learner also has only 60 battles to learn, so
+part of its gap may be unfinished learning.
+
 ## Retuned with a learning Israel (current)
 
 Settings: `starting-forces` historical, `israeli-accuracy` 14, `egyptian-accuracy` 2.2, `ditch-cover` 85,
