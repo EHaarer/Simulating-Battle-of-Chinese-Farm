@@ -38,6 +38,22 @@ Which half of the learning fix matters? Israel on class rules, groups always obe
 Each half helps on average, but only the two together worked for all four learners.
 The battles are in `battles, learning fix.csv`.
 
+Does it help to reward the groups for the road (`group-goal` roads), or to let them choose to follow the
+commander (`groups-can-follow?`)? Both sides got the same change. 24 battles per case, 32 for the current
+version except its first row (24). Share of the battle Israel was supplied:
+
+| Egypt's groups | Current version | Road reward | Can choose to follow | Both |
+|---|---|---|---|---|
+| Never have to obey, class-rules Israel | 66% | 67% | 33% | 28% |
+| Obey half the time, class-rules Israel | 31% | 41% | 18% | 23% |
+| Never have to obey, two-layer Israel | 85% | 86% | 84% | 82% |
+| Obey half the time, two-layer Israel | 83% | 82% | 76% | 77% |
+| Always obey, two-layer Israel | 75% | 79% | 69% | 73% |
+
+Against the current version only the first row's 33% and 28% differ clearly (p = 0.029 each, uncorrected).
+The battles are in `battles, group reward.csv`; learned tables ending A have the road reward, C the choice
+to follow, B both.
+
 Permutation tests on 4 averages per case (smallest possible p is 0.029, no correction for several tests):
 hold against obedient learned Egypt, p = 0.029 with class-rules Israel and p = 0.31 with two-layer Israel;
 always obey against never have to obey, two-layer Israel, p = 0.029; learned against random orders with
