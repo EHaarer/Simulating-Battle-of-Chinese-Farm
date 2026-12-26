@@ -55,6 +55,8 @@ globals [
   egypt-orders-given   ;; this battle's [situation order supplied-ticks farm-ground], for learning from whole battles
   israel-orders-given
   squad-side
+  squad-road-share     ;; share of the last 5 ticks in which Israel was supplied
+  squad-road-ticks
   israeli-farm-ground  ;; looked up once per tick, because ground changes hands after all units move
   tirtur-line          ;; the patches on each road
   akavish-line
@@ -1777,9 +1779,9 @@ end
 ;------------------------------------------------
 to forget-learning
   set commander-q n-values 54 [ [0 0 0 0] ]
-  set group-q n-values 30 [ [0 0 0 0] ]
+  set group-q n-values 30 [ [0 0 0 0 0] ]
   set israel-commander-q n-values 54 [ [0 0 0] ]
-  set israel-group-q n-values 24 [ [0 0 0 0] ]
+  set israel-group-q n-values 24 [ [0 0 0 0 0] ]
 end
 
 ;; Squads of about 25. Also called when reinforcements arrive; existing squads keep their number.
@@ -1922,9 +1924,12 @@ end
 ;; ---- Squads ----
 ;; For Israel, action 2 is take the nearest bridgehead ground and 3 is fall back to the starting post
 ;; Actions: 0 stay, 1 attack the nearest enemy, 2 retake the nearest lost ground,
-;; 3 fall back to the nearest fort, -1 follow the commander's order
+;; 3 fall back to the nearest fort, 4 choose to follow the commander's order, -1 made to follow it
 to squads-decide
   if ticks mod 5 != 0 [ stop ]
+  set squad-road-share (road-open-ticks - squad-road-ticks) / 5
+  set squad-road-ticks road-open-ticks
+  let choices ifelse-value groups-can-follow? [ 5 ] [ 4 ]
   foreach range squad-count [ g ->
     let side item g squad-side
     let israeli? side = "israeli"
@@ -1940,7 +1945,7 @@ to squads-decide
         let threat ifelse-value (enemies = 0) [ 0 ] [ ifelse-value (enemies < count members) [ 1 ] [ 2 ] ]
         let ground ground-to-take side cx cy
         set s (ifelse-value israeli? [ israel-order ] [ egypt-order ]) * 6 + threat * 2 + (ifelse-value (ground > 0) [ 1 ] [ 0 ])
-        let row item s (ifelse-value israeli? [ israel-group-q ] [ group-q ])
+        let row sublist (item s (ifelse-value israeli? [ israel-group-q ] [ group-q ])) 0 choices
         squad-learns g (count members) (max row)
         set squad-x replace-item g squad-x cx
         set squad-y replace-item g squad-y cy
@@ -1949,7 +1954,7 @@ to squads-decide
         set squad-kills replace-item g squad-kills 0
         let a ifelse-value (random-float 100 < (ifelse-value israeli? [ israel-obedience ] [ obedience ])) [ -1 ] [
           ifelse-value (mode = "random" or (learn-groups? and side-learning? side and random-float 1 < exploration))
-            [ random 4 ] [ best-index row ] ]
+            [ random choices ] [ best-index row ] ]
         set squad-action replace-item g squad-action a
       ]
       if s = -1 and old-state != -1 [ squad-learns g 0 0 ]  ;; the squad was wiped out
@@ -2011,13 +2016,26 @@ to-report order-progress [g survivors]
   report max (list -1 min (list 1 ((item g squad-ground - ground-to-take side oldx oldy) / 10)))
 end
 
-;; Reward: carrying out the order, plus kills and minus losses at 0.2 each
+;; How much the squad helps with the road, from -1 to 1 for Egypt and 0 to 2 for Israel:
+;; the side's result over the last 5 ticks (Israel supplied or not), plus the share of the squad
+;; that is within 10 patches of a road or, for Israel, in the bridgehead area
+to-report road-progress [g survivors]
+  let israeli? item g squad-side = "israeli"
+  let helping 0
+  if survivors > 0 [
+    set helping (count turtles with [ squad = g and (tirtur-distance <= 10 or akavish-distance <= 10
+      or (israeli? and [bridgehead?] of patch-here)) ]) / survivors
+  ]
+  report helping + ifelse-value israeli? [ squad-road-share ] [ 0 - squad-road-share ]
+end
+
+;; Reward: carrying out the order or helping with the road (group-goal), plus kills and minus losses at 0.2 each
 to squad-learns [g survivors future]
   let s item g squad-state
   let a item g squad-action
   let israeli? item g squad-side = "israeli"
   if not learn-groups? or not side-learning? item g squad-side or s = -1 or a = -1 [ stop ]
-  let r (order-progress g survivors) + (item g squad-kills - (item g squad-size - survivors)) / 5
+  let r (ifelse-value (group-goal = "roads") [ road-progress g survivors ] [ order-progress g survivors ]) + (item g squad-kills - (item g squad-size - survivors)) / 5
   let table ifelse-value israeli? [ israel-group-q ] [ group-q ]
   let q item a item s table
   set table replace-item s table (replace-item a (item s table) (q + 0.05 * (r + 0.9 * future - q)))
@@ -2027,7 +2045,7 @@ end
 ;; One squad member moves up to speed patches, then shoots at everyone in range
 to squad-member-act [speed shooting-range]
   let a item squad squad-action
-  if a = -1 [ set a item egypt-order [5 2 4 6 0] ]
+  if a = -1 or a = 4 [ set a item egypt-order [5 2 4 6 0] ]
   let target nobody
   if a = 5 [  ;; hold: retake ground lost within 15 patches of the post, otherwise return to it
     if dug-in? != true [ set target min-one-of post-ground with [ captured-by = "israeli" ] [ distance myself ] ]
@@ -2066,7 +2084,7 @@ end
 
 to israeli-squad-member-act [speed shooting-range]
   let a item squad squad-action
-  if a = -1 [ set a item israel-order [3 2 5] ]
+  if a = -1 or a = 4 [ set a item israel-order [3 2 5] ]
   let target nobody
   if a = 1 [ set target min-one-of turtles with [ team = "egyptian" ] [ distance myself ] ]
   if a = 5 [
@@ -2133,11 +2151,14 @@ to load-learning [file]
   ;; Older files hold only Egypt's tables
   ifelse file-at-end? [
     set israel-commander-q n-values 54 [ [0 0 0] ]
-    set israel-group-q n-values 24 [ [0 0 0 0] ]
+    set israel-group-q n-values 24 [ [0 0 0 0 0] ]
   ] [
     set israel-commander-q file-read
     set israel-group-q file-read
   ]
+  ;; Tables saved before groups could choose to follow the order
+  if length first group-q = 4 [ set group-q map [ row -> lput 0 row ] group-q ]
+  if length first israel-group-q = 4 [ set israel-group-q map [ row -> lput 0 row ] israel-group-q ]
   file-close
 end
 
@@ -2661,6 +2682,27 @@ learn-from
 learn-from
 "each order" "whole battle"
 0
+
+CHOOSER
+25
+1170
+220
+1215
+group-goal
+group-goal
+"orders" "roads"
+0
+
+SWITCH
+25
+1220
+220
+1253
+groups-can-follow?
+groups-can-follow?
+1
+1
+-1000
 
 CHOOSER
 25
