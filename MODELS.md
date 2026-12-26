@@ -1,6 +1,6 @@
 # Models: state and architecture
 
-As of 26 December 2026. The NetLogo model is described at commit `26896f8` of `two-layer-learning`.
+As of 26 December 2026. The NetLogo model is described at commit `15a33a5` of `two-layer-learning`.
 
 Two models of the 1973 Battle of the Chinese Farm are current: the NetLogo model in this repo and a
 separate Python model. Four earlier Python models led up to them. The Python code is not in this repo.
@@ -9,7 +9,7 @@ separate Python model. Four earlier Python models led up to them. The Python cod
 
 | Model | Question it asks | State |
 | --- | --- | --- |
-| NetLogo battle model (this repo) | Does a flexible Egypt stop Israel keeping a road to its bridgehead open? | Being worked on: retuning with both sides learning |
+| NetLogo battle model (this repo) | Does a flexible Egypt stop Israel keeping a road to its bridgehead open? | Current: retuned, with the main comparison and a learning-speed test finished |
 | Python territory model | Did rigid command cost Egypt ground? | Finished, including a two-layer version |
 | Chinese Farm with ambushes (Python) | What changes when both sides can adapt and ambush? | Finished, earlier step |
 | Chinese Farm battle (Python) | Does an adaptable Israel beat a fixed plan? | Finished, earlier step |
@@ -85,8 +85,9 @@ selected.
 | Learning step | 0.2 | 0.05, with future value weighted 0.9 |
 
 All groups on a side share one table of learned values. The `obedience` settings give the chance that a
-group must follow its order, so they measure how rigid an army is. Two optional settings reward groups
-for the road (`group-goal`) or let them choose to follow the order (`groups-can-follow?`).
+group must follow its order, so they measure how rigid an army is. In current runs, a group
+that is free to choose may also choose to follow the order (`groups-can-follow?`). Another setting can
+reward groups for the road instead (`group-goal`), but current runs leave it on orders.
 
 The commander has both learning methods in the code, under `learn-from`. "Whole battle" is Monte Carlo
 and is what current runs use. "Each order" is Q-learning, with a step of 0.1 and future value weighted
@@ -105,19 +106,21 @@ The file opens with the class project's settings, so these must be changed befor
 | Setting | When the file opens | Current results |
 | --- | --- | --- |
 | `starting-forces` | class | historical (97 Israeli and 136 Egyptian tanks) |
-| `israeli-accuracy` | 50% | 20% |
-| `egyptian-accuracy` | 50% | 1.6% |
+| `israeli-accuracy` | 50% | 14% |
+| `egyptian-accuracy` | 50% | 2.2% |
 | `ditch-cover` | 0% | 85% |
 | `mine-share` | 3% | 0.7% |
 | `commander-turn` | 10 ticks | 50 ticks |
 | `learn-from` | each order | whole battle |
+| `groups-can-follow?` | off | on |
 | `egypt-plan` | attack at tick 35 | commander, or a fixed plan to compare |
 | `group-mode` | scripts | learned |
 | `israel-mode` | class rules | class rules or learned |
 | `israel-obedience` | 50% | 50% |
 | `obedience` (Egypt) | 0% | 0%, 50% or 100%, depending on the case |
 
-`practise 40` trains for 40 battles, and `save-learning` and `load-learning` store the learned tables.
+[`experiments/run_experiments.py`](experiments/README.md) applies these settings itself and reruns the
+comparisons. By hand, `practise 40` trains for 40 battles, and `save-learning` and `load-learning` store the learned tables.
 
 ### Results so far
 
@@ -125,22 +128,37 @@ This is the share of the battle in which Israel was supplied, so lower is better
 
 | Egypt | Israel on class rules | Israel with two layers |
 | --- | --- | --- |
-| Hold | 74% | 79% |
-| Two layers, groups always obey | 11% | 75% |
-| Two layers, groups obey half the time | 31% | 83% |
-| Two layers, groups never have to obey | 66% | 85% |
-| Always block the roads | 0% | 82% |
+| Hold | 71% | 78% |
+| Two layers, groups always obey | 3% | 74% |
+| Two layers, groups obey half the time | 11% | 75% |
+| Two layers, groups never have to obey | 23% | 75% |
+| Random orders, groups always obey | 23% | 77% |
+| Always block the roads | 0% | 80% |
 
 A learning Egypt beats a scripted Israel, but nothing tried so far reliably beats a learning Israel.
-These figures come from the tuning now being replaced. Each learned case averages four separately trained
-learners. [`road results`](road%20results/README.md) has every battle and the statistical tests.
+Against that Israel, it makes no clear difference how strictly Egypt's groups must obey. Each learned case
+averages four separately trained learners. [`road results`](road%20results/README.md) has every battle, the
+statistical tests and the results from earlier settings.
 
-### In progress
+### Does the faster learner win?
 
-- Retuning accuracy with both sides learning, because the current tuning makes a learning Israel lose too
-  few tanks
-- Rerunning the main comparison on the new settings
-- Testing how fast each side learns, and how often it tries something other than its best choice
+This test asked whether Israel won because it learned more flexibly. Both sides learned from zero for 60
+battles and were then tested with learning off. This is the share of the test battles in which Israel was
+supplied, averaged over the other side's settings:
+
+| What was varied | Low | Usual | High |
+| --- | --- | --- | --- |
+| Israel's learning speed | 57% | 72% | 73% |
+| Egypt's learning speed | 68% | 69% | 65% |
+| How often Israel tries something new | 63% | 64% | 71% |
+| How often Egypt tries something new | 62% | 68% | 68% |
+
+Learning speeds are 0.25, 1 and 3 times the usual rate. Trying something new means 2%, 10% or 30% of
+decisions while learning.
+
+A slow-learning Israel probably does worse. The other differences are not clear. Israel also kept a road
+open 64% of the time when both sides learned at the same speed, so faster learning does not explain its
+success. The Israeli speed effect has p = 0.010 before correcting for 12 comparisons, and about 0.12 after.
 
 ## Python territory model
 
@@ -196,13 +214,15 @@ Each is a small, separate program with a `battle.py` to read first and an `exper
 **NetLogo model**
 
 - **The fit to history is not independent.** Accuracy, ditch cover and mines were set by hand to match real
-  losses on the first night.
-- **One check fails.** With Egypt on hold, a road opens at about 10:30 pm and never closes again. In reality
-  Egypt closed Akavish on the morning of 16 October.
+  losses on the first night, with Egypt on hold.
+- **A learning Egypt loses far too many tanks.** It loses nearly all 136 when its groups must obey, against
+  62 in reality. Its commander is rewarded only for the roads, not for saving the army.
+- **One check fails.** With Egypt on hold, a road opens before midnight and stays open for the whole second
+  half of the battle. In reality Egypt closed Akavish on the morning of 16 October.
 - **Evidence is thin.** With four learners per case, the smallest possible p-value is 0.029, and no
   correction was made for running several tests.
-- **The scripts that ran the comparisons are not in the repo.** It has the battles and learned tables they
-  produced, but not the code that launched them.
+- **Rerunning gives a similar picture, not identical numbers.** The rerun script is a tidied version of the
+  ones that produced these results.
 - **Some old settings do nothing.** Setup overwrites `e-alpha`, `e-gamma` and `e-epsilon`, so the class
   project's parameter sweep never varied them.
 - **`main` and the 1024-size file still have the mine bug.** Mines there never disappear after exploding.
