@@ -27,6 +27,17 @@ fixed plans don't use.
 With the earlier commander learning (a new order every 10 ticks, scored one order at a time) Egypt
 reached only 68% against class rules, no better than random orders, although always blocking gave 0%.
 
+Which half of the learning fix matters? Israel on class rules, groups always obey, 32 battles each,
+4 separate learners (share of the battle Israel was supplied):
+
+| Orders last | Scored one order at a time | Scored on the whole battle |
+|---|---|---|
+| 10 ticks | 61% (41, 58, 70, 73) | 39% (68, 70, 11, 7) |
+| 50 ticks | 25% (4, 29, 4, 61) | 11% (10, 0, 21, 13) |
+
+Each half helps on average, but only the two together worked for all four learners.
+The battles are in `battles, learning fix.csv`.
+
 Permutation tests on 4 averages per case (smallest possible p is 0.029, no correction for several tests):
 hold against obedient learned Egypt, p = 0.029 with class-rules Israel and p = 0.31 with two-layer Israel;
 always obey against never have to obey, two-layer Israel, p = 0.029; learned against random orders with
