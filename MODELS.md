@@ -1,6 +1,6 @@
 # Models: state and architecture
 
-As of 26 December 2026. The NetLogo model is described at commit `15a33a5` of `two-layer-learning`.
+As of 26 December 2026. The NetLogo model is described at commit `b6a2270` of `two-layer-learning`.
 
 Two models of the 1973 Battle of the Chinese Farm are current: the NetLogo model in this repo and a
 separate Python model. Four earlier Python models led up to them. The Python code is not in this repo.
@@ -9,7 +9,7 @@ separate Python model. Four earlier Python models led up to them. The Python cod
 
 | Model | Question it asks | State |
 | --- | --- | --- |
-| NetLogo battle model (this repo) | Does a flexible Egypt stop Israel keeping a road to its bridgehead open? | Current: retuned, with the main comparison and a learning-speed test finished |
+| NetLogo battle model (this repo) | Does a flexible Egypt stop Israel keeping a road to its bridgehead open? | Current: retuned, with the main comparison and tests of learning speed and tank losses finished |
 | Python territory model | Did rigid command cost Egypt ground? | Finished, including a two-layer version |
 | Chinese Farm with ambushes (Python) | What changes when both sides can adapt and ambush? | Finished, earlier step |
 | Chinese Farm battle (Python) | Does an adaptable Israel beat a fixed plan? | Finished, earlier step |
@@ -81,7 +81,7 @@ selected.
 | Egypt's choices | Hold, counterattack, attack the bridgehead, block the roads | Stay, attack the nearest enemy, retake lost ground, fall back to a fort |
 | Israel's choices | Hold, take the bridgehead, clear the roads | Stay, attack the nearest enemy, take bridgehead ground, fall back to its start |
 | What it sees | Supplied or not, share of the bridgehead held, balance of forces, time | Current order, enemies nearby, ground to take nearby |
-| Reward | Time Israel is supplied from the order to the end: good for Israel, bad for Egypt | Carrying out the order, plus 0.2 per kill and minus 0.2 per loss |
+| Reward | Time Israel is supplied from the order to the end: good for Israel, bad for Egypt. Egypt can also be penalised for lost tanks (`tank-care`) | Carrying out the order, plus 0.2 per kill and minus 0.2 per loss |
 | Learning step | 0.2 | 0.05, with future value weighted 0.9 |
 
 All groups on a side share one table of learned values. The `obedience` settings give the chance that a
@@ -118,6 +118,7 @@ The file opens with the class project's settings, so these must be changed befor
 | `israel-mode` | class rules | class rules or learned |
 | `israel-obedience` | 50% | 50% |
 | `obedience` (Egypt) | 0% | 0%, 50% or 100%, depending on the case |
+| `tank-care` | 0 | 0, or 0.5 to 2 in the tank-loss test |
 
 [`experiments/run_experiments.py`](experiments/README.md) applies these settings itself and reruns the
 comparisons. By hand, `practise 40` trains for 40 battles, and `save-learning` and `load-learning` store the learned tables.
@@ -159,6 +160,38 @@ decisions while learning.
 A slow-learning Israel probably does worse. The other differences are not clear. Israel also kept a road
 open 64% of the time when both sides learned at the same speed, so faster learning does not explain its
 success. The Israeli speed effect has p = 0.010 before correcting for 12 comparisons, and about 0.12 after.
+
+### Can Egypt protect both the road and its army?
+
+The `tank-care` setting also penalises Egypt's commander for lost tanks. At 1, losing all 136 costs as much as
+Israel being supplied for the whole battle. Egypt's groups always obey in these tests. Each result shows the
+share of the battle in which Israel was supplied, then the Egyptian tanks lost:
+
+| Egypt | Israel on class rules | Israel with two layers |
+| --- | --- | --- |
+| Hold | 71%, 28 tanks | 78%, 43 tanks |
+| Learned, `tank-care` 0 | 8%, 131 tanks | 75%, 136 tanks |
+| Learned, `tank-care` 0.5 | 0%, 90 tanks | 70%, 134 tanks |
+| Learned, `tank-care` 1 | 3%, 98 tanks | 76%, 121 tanks |
+| Learned, `tank-care` 2 | 31%, 69 tanks | 73%, 136 tanks |
+
+Against a scripted Israel, caring a little about tanks helped Egypt on both counts. Against a learning Israel,
+these commanders did not even learn that holding would have scored better for them.
+
+So in a second test, the commander learned alone against a trained Israel that no longer changed:
+
+| Egypt | Israel supplied | Egyptian tanks lost |
+| --- | --- | --- |
+| Hold | 78% | 43 |
+| Commander alone, `tank-care` 0 | 66% | 135 |
+| Commander alone, `tank-care` 1 | 78% | 52 |
+| Commander alone, `tank-care` 2 | 78% | 42 |
+
+No Egypt protected both. A commander that cared about tanks learned to hold for nearly every battle. One that
+cared only about the road cut Israel's supply but lost its army.
+
+To rerun these tests, use `tanks` and then `reply` in `experiments/run_experiments.py`, with the same output
+folder.
 
 ## Python territory model
 
@@ -216,7 +249,10 @@ Each is a small, separate program with a `battle.py` to read first and an `exper
 - **The fit to history is not independent.** Accuracy, ditch cover and mines were set by hand to match real
   losses on the first night, with Egypt on hold.
 - **A learning Egypt loses far too many tanks.** It loses nearly all 136 when its groups must obey, against
-  62 in reality. Its commander is rewarded only for the roads, not for saving the army.
+  62 in reality. By default its commander is rewarded only for the roads, not for saving the army.
+- **Holding is cheap partly because of our own setting.** Troops in their starting ditches are 85% harder to hit
+  (`ditch-cover`), and they lose that protection when they leave. This favours holding in the tank-loss test.
+- **The tank penalty is one-sided.** Israel's commander has no such penalty.
 - **One check fails.** With Egypt on hold, a road opens before midnight and stays open for the whole second
   half of the battle. In reality Egypt closed Akavish on the morning of 16 October.
 - **Evidence is thin.** With four learners per case, the smallest possible p-value is 0.029, and no
