@@ -47,12 +47,14 @@ globals [
   commander-state commander-ground
   road-open-ticks      ;; ticks so far in which Israel had a supplied bridgehead
   commander-road-ticks
+  commander-tanks-lost
+  egypt-tanks-ever     ;; Egypt's tanks at the start of the battle, plus any reinforcements
   israel-commander-q   ;; Israel's own tables, same shape as Egypt's
   israel-group-q
   israel-state
   israel-order
   israel-road-ticks
-  egypt-orders-given   ;; this battle's [situation order supplied-ticks farm-ground], for learning from whole battles
+  egypt-orders-given   ;; this battle's [situation order supplied-ticks farm-ground tanks-lost], for learning from whole battles
   israel-orders-given
   squad-side
   squad-road-share     ;; share of the last 5 ticks in which Israel was supplied
@@ -234,6 +236,7 @@ to setup
   if starting-forces = "historical" [ setup-historical-forces ]
   setup-roads
   setup-squads
+  set egypt-tanks-ever count egyptian-tanks
 
   reset-ticks
 
@@ -308,6 +311,7 @@ to spawn-reinforcements
       set state (list xcor ycor)
       set action "hold-position"
     ]
+    set egypt-tanks-ever egypt-tanks-ever + 40
     set group-counter group-counter + 1
 
     create-infantry 50 [  ; 25 new infantry
@@ -1855,10 +1859,11 @@ to commander-decides
   set commander-state s
   set commander-ground israeli-farm-count
   set commander-road-ticks road-open-ticks
+  set commander-tanks-lost egypt-tanks-lost
   set egypt-order ifelse-value (egypt-plan = "random commander" or (learn-commander? and side-learning? "egyptian" and random-float 1 < side-exploration "egyptian"))
     [ random 4 ]
     [ best-index item s commander-q ]
-  set egypt-orders-given lput (list s egypt-order road-open-ticks israeli-farm-count) egypt-orders-given
+  set egypt-orders-given lput (list s egypt-order road-open-ticks israeli-farm-count egypt-tanks-lost) egypt-orders-given
 end
 
 ;; Reward since the last order, depending on commander-goal:
@@ -1869,10 +1874,22 @@ to commander-learns [future]
   let r ifelse-value (commander-goal = "roads")
     [ (commander-road-ticks - road-open-ticks) / commander-turn ]
     [ (commander-ground - israeli-farm-count) / count chinese-farm-patches * 100 ]
+  set r r - tank-loss-penalty commander-tanks-lost * 100 / commander-turn
   let q item egypt-order item commander-state commander-q
   let new-q q + step-size-for "egyptian" 0.1 * (r + 0.95 * future - q)
   set commander-q replace-item commander-state commander-q
     (replace-item egypt-order (item commander-state commander-q) new-q)
+end
+
+;; What Egypt's commander loses for tanks destroyed since "before" of them had been lost.
+;; At tank-care 1, losing every tank costs as much as Israel being supplied for a whole
+;; 200-tick battle, which is 2 on the scale of the road reward. At 0, tanks don't count.
+to-report tank-loss-penalty [before]
+  report tank-care * 2 * (egypt-tanks-lost - before) / max (list 1 egypt-tanks-ever)
+end
+
+to-report egypt-tanks-lost
+  report egypt-tanks-ever - count egyptian-tanks
 end
 
 ;; ---- Israel's commander ----
@@ -1917,6 +1934,7 @@ to commanders-finish
       let result ifelse-value (commander-goal = "roads")
         [ (item 2 given - road-open-ticks) / 100 ]
         [ (item 3 given - israeli-farm-count) / count chinese-farm-patches * 100 ]
+      set result result - tank-loss-penalty item 4 given
       set commander-q score-order "egyptian" commander-q item 0 given item 1 given result ]
   ]
   if side-learning? "israeli" [
@@ -2770,6 +2788,21 @@ israel-openness
 5
 1.0
 0.05
+1
+x
+HORIZONTAL
+
+SLIDER
+25
+1420
+220
+1453
+tank-care
+tank-care
+0
+5
+0.0
+0.25
 1
 x
 HORIZONTAL

@@ -5,6 +5,7 @@
 
 compare   trains 4 learners per side, then fights the main comparison (current settings)
 learners  every pairing of learning speeds, and of openness to change, learning from zero
+tanks     what happens when Egypt's commander is also rewarded for keeping its tanks
 smoke     one 20-tick battle, to check that everything is installed
 
 Needs NetLogo 6.4 and Python 3 (standard library only). It copies the model into --out and never
@@ -32,7 +33,7 @@ SETTINGS = {
     "commander-turn": 50, "learn-from": "whole battle",
     "learning-side": "egyptian", "learn-commander?": False, "learn-groups?": False,
     "exploration": 0, "egypt-learning-speed": 1, "israel-learning-speed": 1,
-    "egypt-openness": 1, "israel-openness": 1,
+    "egypt-openness": 1, "israel-openness": 1, "tank-care": 0,
     "unit-learning?": False, "stop-when-beaten?": False,
 }
 
@@ -119,7 +120,7 @@ class Runner:
             return list(pool.map(lambda job: job(), jobs))
 
 
-def battles(table):
+def battles(table, names=METRICS):
     """Yield {tick: {metric: value}} for each battle in a results table."""
     runs, header = {}, None
     with open(table, newline="") as f:
@@ -127,8 +128,8 @@ def battles(table):
             if row and row[0] == "[run number]":
                 header = len(row)
             elif header and len(row) == header:
-                n = len(METRICS)
-                runs.setdefault(row[0], {})[int(row[-n - 1])] = dict(zip(METRICS, map(int, row[-n:])))
+                n = len(names)
+                runs.setdefault(row[0], {})[int(row[-n - 1])] = dict(zip(names, map(int, row[-n:])))
     yield from runs.values()
 
 
@@ -136,27 +137,33 @@ EGYPT = {"egypt-plan": "commander", "obedience": 50}
 ISRAEL = {"israel-mode": "learned"}
 
 
-def train(runner, i):
+def train(runner, i, care=0):
     """Each side alone (commander, then groups), then against each other in turns."""
+    train_israel(runner, i)
+    tag = f"_care{care}" if care else ""
+    runner.procedure(f"train_E{i}{tag}", {**EGYPT, "obedience": 100, "tank-care": care}, f"""
+  random-seed {i}51 forget-learning
+  set learn-commander? true practise 60
+  set learn-commander? false set learn-groups? true set obedience 50 practise 30
+  save-learning {runner.table(f"E{i}{tag}")}""")
+    runner.procedure(f"train_X{i}{tag}", {**EGYPT, **ISRAEL, "learn-commander?": True, "learn-groups?": True,
+                                          "tank-care": care}, f"""
+  random-seed {i}53
+  load-learning {runner.table(f"I{i}")} let c israel-commander-q let g israel-group-q
+  load-learning {runner.table(f"E{i}{tag}")} set israel-commander-q c set israel-group-q g
+  repeat 4 [
+    set learning-side "egyptian" practise-from 15 0.5
+    set learning-side "israeli" practise-from 15 0.5
+  ]
+  save-learning {runner.table(f"X{i}{tag}")}""")
+
+
+def train_israel(runner, i):
     runner.procedure(f"train_I{i}", {**ISRAEL, "israel-obedience": 100, "learning-side": "israeli"}, f"""
   random-seed {i}52 forget-learning
   set learn-commander? true practise 60
   set learn-commander? false set learn-groups? true set israel-obedience 50 practise 30
   save-learning {runner.table(f"I{i}")}""")
-    runner.procedure(f"train_E{i}", {**EGYPT, "obedience": 100}, f"""
-  random-seed {i}51 forget-learning
-  set learn-commander? true practise 60
-  set learn-commander? false set learn-groups? true set obedience 50 practise 30
-  save-learning {runner.table(f"E{i}")}""")
-    runner.procedure(f"train_X{i}", {**EGYPT, **ISRAEL, "learn-commander?": True, "learn-groups?": True}, f"""
-  random-seed {i}53
-  load-learning {runner.table(f"I{i}")} let c israel-commander-q let g israel-group-q
-  load-learning {runner.table(f"E{i}")} set israel-commander-q c set israel-group-q g
-  repeat 4 [
-    set learning-side "egyptian" practise-from 15 0.5
-    set learning-side "israeli" practise-from 15 0.5
-  ]
-  save-learning {runner.table(f"X{i}")}""")
 
 
 def compare(runner):
@@ -225,6 +232,42 @@ def learners(runner):
                 out.writerow([factor, a, b, rep, n, phase.lower(), *numbers])
 
 
+def tanks(runner):
+    """Egypt's groups always obey, so the commander's choices show directly."""
+    cares = (0, 0.5, 1, 2)
+    runner.together([lambda i=i: train_israel(runner, i) for i in LEARNERS])
+    runner.together([lambda i=i, c=c: train(runner, i, c) for i in LEARNERS for c in cares])
+    cases = {("hold", "class rules"): ({}, None), ("hold", "learned"): (ISRAEL, "X{}")}
+    for c in cares:
+        tag = f"_care{c}" if c else ""
+        cases[f"learned, tank-care {c}", "class rules"] = ({**EGYPT, "obedience": 100}, "E{}" + tag)
+        cases[f"learned, tank-care {c}", "learned"] = ({**EGYPT, **ISRAEL, "obedience": 100}, "X{}" + tag)
+    jobs = [(case, i, k, *spec) for i in LEARNERS for k, (case, spec) in enumerate(cases.items())]
+
+    def fight(case, i, k, settings, table):
+        load = f"load-learning {runner.table(table.format(i))} " if table else ""
+        return runner.run(f"tanks_{k}_{i}", settings, load + "setup", reps=8,
+                          metrics={**METRICS, **{f"order_{t}": f"item {t} orders-so-far" for t in range(4)}},
+                          code=ORDERS)
+
+    tables = runner.together([lambda j=j: fight(*j) for j in jobs])
+    names = [*METRICS, "holds", "counterattacks", "bridgehead_attacks", "road_blocks"]
+    with open(runner.out / "tanks.csv", "w", newline="") as f:
+        out = csv.writer(f)
+        out.writerow(["egypt", "israel", "learner", *names])
+        for (case, i, *_), table in zip(jobs, tables):
+            for b in battles(table, names):
+                out.writerow([*case, i, *b[200].values()])
+
+
+# How many times Egypt's commander has given each of its four orders in this battle
+ORDERS = """
+to-report orders-so-far
+  report map [ o -> length filter [ given -> item 1 given = o ] egypt-orders-given ] [0 1 2 3]
+end
+"""
+
+
 def smoke(runner):
     table = runner.run("smoke", {}, steps=20)
     print(next(battles(table))[20])
@@ -232,11 +275,11 @@ def smoke(runner):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("what", choices=["compare", "learners", "smoke"])
+    parser.add_argument("what", choices=["compare", "learners", "tanks", "smoke"])
     parser.add_argument("--netlogo", required=True, help="path to netlogo-headless.sh")
     parser.add_argument("--out", default="experiment output")
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
-    {"compare": compare, "learners": learners, "smoke": smoke}[args.what](
+    {"compare": compare, "learners": learners, "tanks": tanks, "smoke": smoke}[args.what](
         Runner(args.netlogo, args.out, args.workers))
     sys.exit(0)
