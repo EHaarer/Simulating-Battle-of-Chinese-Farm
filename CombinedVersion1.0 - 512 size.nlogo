@@ -1823,6 +1823,16 @@ to make-squads [side members]
   ]
 end
 
+;; How far one experience moves a side's scores, for its commander and its groups alike
+to-report step-size-for [side usual]
+  report min list 1 (usual * ifelse-value (side = "israeli") [ israel-learning-speed ] [ egypt-learning-speed ])
+end
+
+;; How often a side tries something other than its best choice
+to-report side-exploration [side]
+  report min list 1 (exploration * ifelse-value (side = "israeli") [ israel-openness ] [ egypt-openness ])
+end
+
 to-report side-learning? [side]
   report learning-side = "both" or learning-side = side
 end
@@ -1845,7 +1855,7 @@ to commander-decides
   set commander-state s
   set commander-ground israeli-farm-count
   set commander-road-ticks road-open-ticks
-  set egypt-order ifelse-value (egypt-plan = "random commander" or (learn-commander? and side-learning? "egyptian" and random-float 1 < exploration))
+  set egypt-order ifelse-value (egypt-plan = "random commander" or (learn-commander? and side-learning? "egyptian" and random-float 1 < side-exploration "egyptian"))
     [ random 4 ]
     [ best-index item s commander-q ]
   set egypt-orders-given lput (list s egypt-order road-open-ticks israeli-farm-count) egypt-orders-given
@@ -1860,7 +1870,7 @@ to commander-learns [future]
     [ (commander-road-ticks - road-open-ticks) / commander-turn ]
     [ (commander-ground - israeli-farm-count) / count chinese-farm-patches * 100 ]
   let q item egypt-order item commander-state commander-q
-  let new-q q + 0.1 * (r + 0.95 * future - q)
+  let new-q q + step-size-for "egyptian" 0.1 * (r + 0.95 * future - q)
   set commander-q replace-item commander-state commander-q
     (replace-item egypt-order (item commander-state commander-q) new-q)
 end
@@ -1873,7 +1883,7 @@ to israel-commander-decides
   if ticks > 0 and learn-from = "each order" [ israel-commander-learns max item s israel-commander-q ]
   set israel-state s
   set israel-road-ticks road-open-ticks
-  set israel-order ifelse-value (israel-mode = "random" or (learn-commander? and side-learning? "israeli" and random-float 1 < exploration))
+  set israel-order ifelse-value (israel-mode = "random" or (learn-commander? and side-learning? "israeli" and random-float 1 < side-exploration "israeli"))
     [ random 3 ]
     [ best-index item s israel-commander-q ]
   set israel-orders-given lput (list s israel-order road-open-ticks israeli-farm-count) israel-orders-given
@@ -1885,7 +1895,7 @@ to israel-commander-learns [future]
   let row item israel-state israel-commander-q
   let q item israel-order row
   set israel-commander-q replace-item israel-state israel-commander-q
-    (replace-item israel-order row (q + 0.1 * (r + 0.95 * future - q)))
+    (replace-item israel-order row (q + step-size-for "israeli" 0.1 * (r + 0.95 * future - q)))
 end
 
 to-report road-blockers
@@ -1907,18 +1917,18 @@ to commanders-finish
       let result ifelse-value (commander-goal = "roads")
         [ (item 2 given - road-open-ticks) / 100 ]
         [ (item 3 given - israeli-farm-count) / count chinese-farm-patches * 100 ]
-      set commander-q score-order commander-q item 0 given item 1 given result ]
+      set commander-q score-order "egyptian" commander-q item 0 given item 1 given result ]
   ]
   if side-learning? "israeli" [
     foreach israel-orders-given [ given ->
-      set israel-commander-q score-order israel-commander-q item 0 given item 1 given ((road-open-ticks - item 2 given) / 100) ]
+      set israel-commander-q score-order "israeli" israel-commander-q item 0 given item 1 given ((road-open-ticks - item 2 given) / 100) ]
   ]
 end
 
-to-report score-order [table s a result]
+to-report score-order [side table s a result]
   let row item s table
   let q item a row
-  report replace-item s table (replace-item a row (q + 0.2 * (result - q)))
+  report replace-item s table (replace-item a row (q + step-size-for side 0.2 * (result - q)))
 end
 
 ;; ---- Squads ----
@@ -1953,7 +1963,7 @@ to squads-decide
         set squad-size replace-item g squad-size count members
         set squad-kills replace-item g squad-kills 0
         let a ifelse-value (random-float 100 < (ifelse-value israeli? [ israel-obedience ] [ obedience ])) [ -1 ] [
-          ifelse-value (mode = "random" or (learn-groups? and side-learning? side and random-float 1 < exploration))
+          ifelse-value (mode = "random" or (learn-groups? and side-learning? side and random-float 1 < side-exploration side))
             [ random choices ] [ best-index row ] ]
         set squad-action replace-item g squad-action a
       ]
@@ -2038,7 +2048,7 @@ to squad-learns [g survivors future]
   let r (ifelse-value (group-goal = "roads") [ road-progress g survivors ] [ order-progress g survivors ]) + (item g squad-kills - (item g squad-size - survivors)) / 5
   let table ifelse-value israeli? [ israel-group-q ] [ group-q ]
   let q item a item s table
-  set table replace-item s table (replace-item a (item s table) (q + 0.05 * (r + 0.9 * future - q)))
+  set table replace-item s table (replace-item a (item s table) (q + step-size-for (item g squad-side) 0.05 * (r + 0.9 * future - q)))
   ifelse israeli? [ set israel-group-q table ] [ set group-q table ]
 end
 
@@ -2703,6 +2713,66 @@ groups-can-follow?
 1
 1
 -1000
+
+SLIDER
+25
+1260
+220
+1293
+egypt-learning-speed
+egypt-learning-speed
+0
+5
+1.0
+0.05
+1
+x
+HORIZONTAL
+
+SLIDER
+25
+1300
+220
+1333
+israel-learning-speed
+israel-learning-speed
+0
+5
+1.0
+0.05
+1
+x
+HORIZONTAL
+
+SLIDER
+25
+1340
+220
+1373
+egypt-openness
+egypt-openness
+0
+5
+1.0
+0.05
+1
+x
+HORIZONTAL
+
+SLIDER
+25
+1380
+220
+1413
+israel-openness
+israel-openness
+0
+5
+1.0
+0.05
+1
+x
+HORIZONTAL
 
 CHOOSER
 25
