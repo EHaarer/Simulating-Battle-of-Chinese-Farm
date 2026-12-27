@@ -1,15 +1,51 @@
 # Models: state and architecture
 
-As of 26 December 2026. The NetLogo model is described at commit `b6a2270` of `two-layer-learning`.
+As of 27 December 2026. The NetLogo model is described at commit `1878643` of `two-layer-learning`.
 
 Two models of the 1973 Battle of the Chinese Farm are current: the NetLogo model in this repo and a
 separate Python model. Four earlier Python models led up to them. The Python code is not in this repo.
+
+## Conclusions
+
+**The models do not show that rigid command cost Egypt the battle.** An Egypt that learns clearly does better
+against an Israel that sticks to fixed rules. Once Israel also learns, the benefit is small, or depends on how
+success is measured.
+
+| Finding | Evidence | How sure |
+| --- | --- | --- |
+| Adapting helps Egypt against an Israel with fixed rules | NetLogo: road open 71% of the battle when Egypt holds, 3% when it learns. Python: Israel succeeds in 17% against 4% of battles in the first half, 37% against 22% in the second | Strong: both models agree |
+| Against a learning Israel, adapting does not clearly shorten the time a road is open | NetLogo with Israeli losses matched to history: 79% to 73% (p = 0.11). Python trained on time open: 32% to 30% (p = 0.56) | Moderate: a small benefit is still possible |
+| Whether adapting stops Israel by the end is unsettled | Python: Israel succeeds in 64% of battles against a rigid Egypt, 45% against a learning one. NetLogo: a road is open at the end in 100% and 96% | The models disagree |
+| Adapting has a mixed effect on ground held | Python, two layers: from 5 points worse to 15 points better | Weak |
+| Giving Egypt's groups more freedom makes no clear difference against a learning Israel | NetLogo: road open 74% to 75%, however strictly groups must obey | Moderate: one model, one tuning |
+| Learning faster does not explain Israel's success | NetLogo: with equal learning speeds, Israel was still supplied 64% of the time | Moderate |
+| The answer depends on two battle rules | NetLogo: how dangerous it is to leave the ditches, and how long units fight before pulling back | Strong, within the model |
+
+### What this means for the original question
+
+The class project's hypothesis was that a more flexible Egypt would have kept its advantage. These results
+neither confirm nor rule it out. The safest wording is:
+
+> In our models, once Israel could also learn, Egypt's adaptiveness made little clear difference to how long
+> the road stayed open. The models disagree on whether it could close the road by the end.
+
+This is a claim about the models, not about the real battle. The models still miss some real losses, and key
+rules such as the danger outside the ditches could not be fixed from the records.
+
+### Earlier results that no longer stand
+
+- **"Learning helps Egypt even against a learning Israel" (road open 78% to 56%).** That came from a version
+  where both sides pulled back after losing 25%. Israel then lost about 25 tanks by 4 am, against 56 in reality.
+- **"Danger outside the ditches is the main reason the models disagree."** It is one reason. Scoring matters
+  too, and the tested rules do not explain the whole gap.
+- **The class project's findings on learning settings.** Setup overwrote those settings, so the parameter sweep
+  never varied them.
 
 ## Where each model stands
 
 | Model | Question it asks | State |
 | --- | --- | --- |
-| NetLogo battle model (this repo) | Does a flexible Egypt stop Israel keeping a road to its bridgehead open? | Current: retuned, with the main comparison and tests of learning speed and tank losses finished |
+| NetLogo battle model (this repo) | Does a flexible Egypt stop Israel keeping a road to its bridgehead open? | Current: retuned, with the main comparison and tests of learning speed and tank losses finished. Pull-back limits tested in a separate copy |
 | Python territory model | Did rigid command cost Egypt ground? | Finished, including a two-layer version |
 | Chinese Farm with ambushes (Python) | What changes when both sides can adapt and ambush? | Finished, earlier step |
 | Chinese Farm battle (Python) | Does an adaptable Israel beat a fixed plan? | Finished, earlier step |
@@ -99,6 +135,14 @@ With `israel-mode` on "class rules" and `group-mode` on "scripts", units follow 
 scripts. Those units also have their own Q-learning, with exact map position as the situation. It starts
 from nothing in every battle, and scripted moves often override it.
 
+### Problems fixed in the class version
+
+- **Mines never disappeared.** They caused about 68% of deaths. Each mine now goes off once.
+- **Israel always moved first.** With mines fixed, moving first decided the winner: Israel won when it went
+  first, and Egypt won when it did. Units now act in a random order.
+- **Israeli infantry could shoot much further.** Their range was 10 patches against 3 for Egypt. Both are now 3.
+- **Battles never ended, and forts gave no protection.** Both rules now work as the class slides intended.
+
 ### Settings to reproduce the current results
 
 The file opens with the class project's settings, so these must be changed before running:
@@ -136,7 +180,7 @@ This is the share of the battle in which Israel was supplied, so lower is better
 | Random orders, groups always obey | 23% | 77% |
 | Always block the roads | 0% | 80% |
 
-A learning Egypt beats a scripted Israel, but nothing tried so far reliably beats a learning Israel.
+A learning Egypt beats a scripted Israel, but with these settings nothing tried reliably beats a learning Israel.
 Against that Israel, it makes no clear difference how strictly Egypt's groups must obey. Each learned case
 averages four separately trained learners. [`road results`](road%20results/README.md) has every battle, the
 statistical tests and the results from earlier settings.
@@ -187,7 +231,7 @@ So in a second test, the commander learned alone against a trained Israel that n
 | Commander alone, `tank-care` 1 | 78% | 52 |
 | Commander alone, `tank-care` 2 | 78% | 42 |
 
-No Egypt protected both. A commander that cared about tanks learned to hold for nearly every battle. One that
+No Egypt protected both. These battles had no pull-back rule, so units fought to the end. A commander that cared about tanks learned to hold for nearly every battle. One that
 cared only about the road cut Israel's supply but lost its army.
 
 To rerun these tests, use `tanks` and then `reply` in `experiments/run_experiments.py`, with the same output
@@ -231,6 +275,64 @@ A learning Egypt stops the crossing more often in all four cases. Its effect on 
 learning Israel. The commander does the useful work, and learning groups without a learning commander
 usually make Egypt worse off.
 
+## Why the two models disagree
+
+Against a learning Israel, adapting helped Egypt in Python but not in NetLogo. Tests on separate copies of both
+models found several reasons. The code and results are in the project folder `why-models-disagree`, and the
+NetLogo model in the repo was not changed.
+
+### Danger outside the ditches
+
+In the NetLogo model, Egyptian troops in the open are 6.7 times as easy to hit as dug-in ones, and they lose
+their cover for good when they leave. In Python they are twice as easy to hit, and regain cover after an hour in
+one place. Both NetLogo sides were retrained at each level of danger, with four learners each:
+
+| Danger in the open, compared with the ditches | Road open, Egypt holds | Road open, Egypt learns |
+| --- | --- | --- |
+| Same | 73% | 18% |
+| 1.5 times | 80% | 56% |
+| 2 times | 76% | 73% |
+| 3.5 times | 79% | 71% |
+| 6.7 times (current setting) | 78% | 75% |
+
+Adapting gained Egypt little once open ground was at least twice as dangerous. Real loss records are too mixed
+to fix the number. Python already uses 2 times, so this cannot be the only reason.
+
+### How success is scored
+
+Python scores whether Israel holds the crossing with a road open at the end. NetLogo scores how much of the
+battle a road was open. Changing Python one rule at a time, with 12 pairs of armies per case, gave this against a
+learning Israel in the first half of the battle:
+
+| Python version | Israel succeeds at the end, rigid to learning Egypt | Time a road was open, rigid to learning Egypt |
+| --- | --- | --- |
+| Original | 65% to 43% | 10% to 31% |
+| Trained on time open | 38% to 32% | 32% to 30% |
+| NetLogo's ditch rules and hit rates | 80% to 73% | 22% to 29% |
+| Deadlier Israeli fire only | 71% to 87% | 26% to 47% |
+
+In the original version, a learning Egypt let the road open for longer but was better at closing it by the end.
+With deadlier Israeli fire, learning made Egypt worse off on both scores.
+
+These rules do not explain everything. With all the tested NetLogo rules added at once, learning still cut the
+time a road was open in Python, from 91% to 73% (p = 0.006).
+
+### When losing units pull back
+
+In the NetLogo model, an attacking Egypt loses all 136 tanks because units fight to the end. A test copy lets
+a group return to its posts for good after losing a set share of its units. The limits were chosen from real
+losses before looking at any learning result, and three combinations fitted:
+
+| Israel pulls back after losing | Egypt pulls back after losing | Road open, Egypt holds | Road open, Egypt learns | Egyptian tanks lost in a fixed attack |
+| --- | --- | --- | --- | --- |
+| Never | 25% | 79% | 78% | 79 |
+| Never | 15% | 82% | 69% | 66 |
+| 60% | 15% | 76% | 72% | 72 |
+
+Together, learning cut the time by about 6 points, which could be chance (p = 0.11, four learners per row).
+With Egypt on hold, Israel loses about 50 to 60 tanks by 4 am, against 56 in reality. A holding Egypt loses only
+about 39 tanks, not the real 62, whatever the limits. That target was dropped before any learning result was seen.
+
 ## Earlier Python models
 
 Each is a small, separate program with a `battle.py` to read first and an `experiment.py` to rerun.
@@ -255,6 +357,9 @@ Each is a small, separate program with a `battle.py` to read first and an `exper
 - **The tank penalty is one-sided.** Israel's commander has no such penalty.
 - **One check fails.** With Egypt on hold, a road opens before midnight and stays open for the whole second
   half of the battle. In reality Egypt closed Akavish on the morning of 16 October.
+- **A holding Egypt loses too few tanks.** It loses about 40, against 62 in reality. The real Egypt also
+  counterattacked.
+- **Units fight to the end.** The version in the repo has no pull-back rule, so attacks are far too deadly.
 - **Evidence is thin.** With four learners per case, the smallest possible p-value is 0.029, and no
   correction was made for running several tests.
 - **Rerunning gives a similar picture, not identical numbers.** The rerun script is a tidied version of the
